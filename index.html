@@ -394,7 +394,7 @@ const NPCS = [
     lines:{ wake:['잘 잤…나?'], vitals:['맥박 빠르대'], meal:['국 맛있다'], rounds:['괜찮아요'], rehab:['다리 풀린다'], free:['낮잠 최고','TV 채널 돌리지 마'], meds:['네네'], night:['zzz…'] },
     replies:['어어','반갑다','좋아'] },
 ];
-const NURSE = { id:'jy', rank:'간호장교', name:'유정연', img:null,
+const NURSE = { id:'jy', rank:'간호장교', name:'유정연', img:'assets/faces/yoo-jeongyeon.jpg',
   lines:{ wake:['다들 일어나세요'], vitals:['팔 걷어 주세요','체온 잴게요'], meal:['남기지 마세요'], rounds:['군의관님 오십니다'], rehab:['무리하지 마세요'], free:['병실에서 뛰지 마세요'], meds:['약 먹는 거 확인할게요','밤엔 병실 밖으로 나오지 마세요'], night:['…다들 자고 있죠?','3시 33분엔 순찰 안 돌아요'] } };
 const OFFICER = { id:'sj', rank:'소위', name:'오석진', img:'assets/faces/oh-seokjin.jpg',
   lines:{ wake:['다들 일어났나'], vitals:['상태 어떤가'], meal:['밥 남기지 마라'], rounds:['군의관님, 부탁드립니다'], rehab:['무리하지 마라'], free:['소란 피우지 마라','이 병동 소문, 들은 적 있나?'], meds:['오늘 밤엔 다들 병실에 있어라'] } };
@@ -768,7 +768,7 @@ function render(){
     if (night) s = { x: 50, y: 20 + ((Math.floor(now/2500)*9) % 62), rot: 0, pose:'stand' };
     else if (k === 'vitals' || k === 'meds') { const b = Math.floor(now/3500) % 10; s = bedSpot(b, 'stand'); s.x = bedL(b) ? 44 : 56; }
     else s = { x: 50, y: 88, rot: 0, pose:'stand' };
-    placeUnit(NURSE.id, s, { nurse:true, seen, label: '간호장교 유정연' });
+    placeUnit(NURSE.id, s, { img: NURSE.img, nurse:true, seen, label: '간호장교 유정연' });
   }
   // officer (소위 오석진) — 낮에만 병실을 둘러본다
   if (!night) placeUnit(OFFICER.id, k === 'rounds' ? { x:50, y:24, rot:0, pose:'stand' } : { x:50, y:12, rot:180, pose:'stand' }, { img: OFFICER.img, npc:true, seen, label:'소위 오석진' });
