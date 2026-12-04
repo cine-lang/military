@@ -192,6 +192,8 @@ textarea{width:100%;min-height:76px;margin-top:4px;background:#0f1617;color:var(
 .thermo{touch-action:none;-webkit-touch-callout:none}
 .tap{cursor:pointer}
 @media (max-width:760px){
+  .wardbtn{font-size:11.5px}
+  .wardbtn .caret{font-size:10.5px}
   body{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
   .dock{display:flex;flex-direction:column;gap:7px;position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(18,26,27,.96);border-top:1px solid var(--line);
     -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
@@ -226,6 +228,20 @@ textarea{width:100%;min-height:76px;margin-top:4px;background:#0f1617;color:var(
 .band .bc{grid-row:span 2;width:44px;height:30px;background:repeating-linear-gradient(90deg,#1d2a28 0 2px,transparent 2px 4px,#1d2a28 4px 5px,transparent 5px 8px)}
 .band input{width:100%;background:transparent;border:0;border-bottom:1.5px solid rgba(29,42,40,.35);font:600 18px var(--f-body);color:#1d2a28;padding:0 0 2px}
 .gate .btn{width:100%;padding:13px;font-size:16px}
+.wardbtn{cursor:pointer;color:var(--ink);font:inherit;font-size:13px}
+.wardbtn .caret{margin-left:4px;font-size:11.5px;color:var(--exit);font-weight:700}
+.wardbtn:hover{border-color:var(--exit)}
+.wardpick{width:100%;display:flex;flex-direction:column;gap:8px;text-align:left}
+.wchips{display:flex;flex-wrap:wrap;gap:6px;max-height:40vh;overflow:auto}
+.wchip{border:1px solid var(--line);background:#1f2b2c;border-radius:999px;padding:6px 12px;font-size:13px;font-family:var(--f-body)}
+.wchip b{font-family:var(--f-mono);font-weight:600;margin-left:4px;color:var(--mute)}
+.wchip[aria-pressed="true"]{background:var(--exit);border-color:var(--exit);color:#07321b}
+.wchip[aria-pressed="true"] b{color:#07321b}
+.wchip:disabled{opacity:.4;cursor:default}
+.wchip.full b{color:#f08c7b}
+.sheet{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(8,13,14,.72);
+  padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.sheet-box{width:min(460px,100%);background:var(--chrome-2);border:1px solid var(--line);border-radius:8px;padding:18px}
 .loading{font-size:13px;color:var(--mute)}
 @media (prefers-reduced-motion:reduce){.unit,.body,.bed .sh,.curtain{transition:none}.bub,.zz,.night.flick,.unit.possessed .body::after,.tv.static{animation:none}}
 </style>
@@ -242,7 +258,7 @@ window.SINBYEONG_MQTT = { prefix: 'cinelang/sinbyeong-movie/v1', urls: ['wss://b
   <header class="bar">
     <div class="logo"><i></i><span>신병 더 무비</span> <small>국군양천병원 31병동</small></div>
     <div class="chips">
-      <span class="chip"><span class="live" id="liveDot"></span><b id="wardName">병실 배정 전</b> · 입원 동기 <span id="headcount">0/6</span></span>
+      <button class="chip wardbtn" id="wardBtn" type="button" aria-haspopup="dialog"><span class="live" id="liveDot"></span><b id="wardName">병실 배정 전</b> · 입원 동기 <span id="headcount">0/6</span> <span class="caret">병실 이동</span></button>
       <span class="chip"><span class="clock" id="clock">--:--</span> <span class="small">KST</span></span>
       <span class="chip" id="dayChip" title="퇴원일 12월 30일 · 신병 더 무비 개봉일">퇴원 D-</span>
     </div>
@@ -250,7 +266,7 @@ window.SINBYEONG_MQTT = { prefix: 'cinelang/sinbyeong-movie/v1', urls: ['wss://b
   <nav class="sched" id="sched" aria-label="병동 일과표"></nav>
   <div class="pvbar" id="pvbar" hidden><span id="pvtext">미리보기 중</span><button id="pvexit" type="button">실제 시각으로</button></div>
   <main class="main">
-    <div class="stage" data-comment-target>
+    <div class="stage">
       <div class="scene" id="scene" aria-label="병실 평면도">
         <div class="winR" aria-hidden="true"></div>
         <button class="door top" id="doorTop" type="button" aria-label="위쪽 문 · 복도 TV"><span>문 · 복도 TV</span></button>
@@ -274,7 +290,7 @@ window.SINBYEONG_MQTT = { prefix: 'cinelang/sinbyeong-movie/v1', urls: ['wss://b
       </div>
     </div>
     <aside class="panel">
-      <section class="card" id="task" aria-live="polite" data-comment-target></section>
+      <section class="card" id="task" aria-live="polite"></section>
       <section class="card">
         <div class="eyebrow">괴담 수사 노트 · <span id="clueCount">0/8</span></div>
         <ul class="notes" id="notes"></ul>
@@ -290,19 +306,20 @@ window.SINBYEONG_MQTT = { prefix: 'cinelang/sinbyeong-movie/v1', urls: ['wss://b
         </div>
         <p class="small" style="margin:10px 0 0">단축키: 숫자 1~9 행동 선택 · Q W E R 표현 · 체온은 스페이스를 길게</p>
       </section>
-      <section class="card" id="fbCard">
-        <div class="eyebrow">수정 의견</div>
-        <p class="p" style="margin:4px 0 10px">고칠 점이 보이면 남겨 주세요. 지금 보고 있는 화면과 시각이 함께 기록됩니다.</p>
-        <div class="row" style="margin-bottom:8px"><button class="btn" id="fbPin" type="button" hidden>평면도에 핀 꽂고 의견 남기기</button></div>
-        <label class="small" for="fbText">직접 적어서 보내기</label>
-        <textarea id="fbText" maxlength="1500" placeholder="예) 3시 33분 사건 때 환자 이름표가 너무 빨리 보여요"></textarea>
-        <div class="row" style="margin-top:8px"><button class="btn pri" id="fbCopy" type="button">의견 복사</button><span class="small" id="fbMsg">복사한 내용을 메일이나 메신저로 보내 주세요.</span></div>
-      </section>
-      <p class="foot">같은 병실로 부르려면 주소 끝의 <span class="mono" id="hashHint">#ward-1</span>을 함께 보내세요. 입원 동기 6명이 차면 다음 병실이 열립니다.<br>괴담 사건은 매일 밤 한국 시간 23:13 · 00:44 · 02:22 · 03:33 · 04:44에 일어납니다. 위 일과표의 '소등'을 누르면 바로 볼 수 있어요.<br>프로토타입 · 인물 이름은 영화 출연진 기준, 대사·단서는 체험용 창작으로 판권사 검수 전</p>
+      <p class="foot">같은 병실로 부르려면 주소 끝의 <span class="mono" id="hashHint">#ward-1</span>을 함께 보내세요. 입원 동기 6명이 차면 다음 병실이 자동으로 열리고, 위쪽 '병실 이동'에서 다른 병실로 옮기거나 새 병실을 열 수 있어요.<br>괴담 사건은 매일 밤 한국 시간 23:13 · 00:44 · 02:22 · 03:33 · 04:44에 일어납니다. 위 일과표의 '소등'을 누르면 바로 볼 수 있어요.<br>프로토타입 · 인물 이름은 영화 출연진 기준, 대사·단서는 체험용 창작으로 판권사 검수 전</p>
     </aside>
   </main>
 </div>
 
+<div class="sheet" id="wardSheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="sheet-box">
+    <div class="eyebrow">병실 이동</div>
+    <div class="h" id="sheetTitle">어느 병실로 갈까요?</div>
+    <p class="p">한 병실에 입원 동기 6명까지 들어갑니다. 꽉 찬 병실은 고를 수 없어요.</p>
+    <div class="wchips" id="sheetWardChips"></div>
+    <div class="row" style="margin-top:14px"><button class="btn pri" id="newWard" type="button">새 병실 열기</button><button class="btn" id="closeSheet" type="button">닫기</button></div>
+  </div>
+</div>
 <div class="gate" id="gate">
   <div class="gbox">
     <div class="gtitle">신병 더 무비<small>군병원에 귀신이 산다</small></div>
@@ -314,6 +331,10 @@ window.SINBYEONG_MQTT = { prefix: 'cinelang/sinbyeong-movie/v1', urls: ['wss://b
     </form>
     <button class="btn pri" id="enterBtn" type="submit" form="gform">입원 수속하기</button>
     <div class="loading" id="gload">병동 문 여는 중…</div>
+    <div class="wardpick" id="gateWards" hidden>
+      <div class="small">병실 고르기 · 고르지 않으면 빈자리가 있는 병실로 자동 배정돼요</div>
+      <div class="wchips" id="gateWardChips"></div>
+    </div>
   </div>
 </div>
 
@@ -907,7 +928,7 @@ document.addEventListener('click', e => {
   else if (a === 'toss') push({ emote:'(자는 척)', emoteAt: Date.now() });
 });
 /* ---------- 병실 배정 ---------- */
-function hashWard(){ const m = /^#ward-(\d{1,2})$/.exec(location.hash); return m ? Math.max(1, Number(m[1])) : null; }
+function hashWard(){ const m = /^#ward-(\d{1,4})$/.exec(location.hash); return m ? Math.max(1, Number(m[1])) : null; }
 function othersIn(w){ return S.room ? S.room.peers().filter(p => !p.sameTab && p.presence && p.presence.ward === w && typeof p.presence.bed === 'number') : []; }
 function freeBed(w){ const used = new Set(othersIn(w).map(p => p.presence.bed)); for (let b=0;b<HUMAN_MAX;b++) if (!used.has(b)) return b; return -1; }
 let suppressHash = false;
@@ -923,6 +944,41 @@ function autoWard(){
   const c = {}; if (S.room) for (const p of S.room.peers()) { if (p.sameTab) continue; const w = p.presence && p.presence.ward; if (typeof w === 'number') c[w] = (c[w]||0) + 1; }
   let w = 1; while ((c[w]||0) >= HUMAN_MAX) w++; return w;
 }
+function wardCounts(){
+  const c = new Map();
+  if (S.room) for (const p of S.room.peers()) { if (p.sameTab) continue; const w = p.presence && p.presence.ward; if (typeof w === 'number' && w > 0) c.set(w, (c.get(w) || 0) + 1); }
+  if (S.entered && S.ward) c.set(S.ward, (c.get(S.ward) || 0) + 1);
+  return c;
+}
+function firstEmptyWard(){ const c = wardCounts(); let w = 1; while (c.get(w)) w++; return w; }
+function renderWardChips(host, selected, mode){
+  const c = wardCounts();
+  const list = [...c.entries()].sort((a, b) => a[0] - b[0]).slice(0, 60);
+  host.textContent = '';
+  if (!list.length) { const s = document.createElement('span'); s.className = 'small'; s.textContent = '아직 열린 병실이 없어요. 들어가면 1호실이 열립니다.'; host.appendChild(s); return; }
+  for (const [w, n] of list) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'wchip' + (n >= HUMAN_MAX ? ' full' : '');
+    const mineHere = mode === 'sheet' && w === S.ward;
+    b.textContent = w + '호실'; const cnt = document.createElement('b'); cnt.textContent = (mineHere ? '현재 · ' : '') + n + '/' + HUMAN_MAX; b.appendChild(cnt);
+    b.setAttribute('aria-pressed', String(w === selected));
+    b.disabled = n >= HUMAN_MAX && !mineHere;
+    b.dataset.ward = w; host.appendChild(b);
+  }
+}
+function refreshWardUI(){
+  if (!$('gate').hidden) {
+    $('gateWards').hidden = !S.room;
+    if (S.room) renderWardChips($('gateWardChips'), S.pickWard, 'gate');
+  }
+  if (!$('wardSheet').hidden) renderWardChips($('sheetWardChips'), S.ward, 'sheet');
+}
+$('gateWardChips').addEventListener('click', e => { const b = e.target.closest('.wchip'); if (!b || b.disabled) return; const w = Number(b.dataset.ward); S.pickWard = S.pickWard === w ? null : w; refreshWardUI(); });
+$('wardBtn').addEventListener('click', () => { if (!S.entered) return; $('wardSheet').hidden = false; refreshWardUI(); $('closeSheet').focus(); });
+$('closeSheet').addEventListener('click', () => { $('wardSheet').hidden = true; });
+$('wardSheet').addEventListener('click', e => { if (e.target === $('wardSheet')) $('wardSheet').hidden = true; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('wardSheet').hidden = true; });
+$('sheetWardChips').addEventListener('click', e => { const b = e.target.closest('.wchip'); if (!b || b.disabled) return; const w = Number(b.dataset.ward); $('wardSheet').hidden = true; if (w !== S.ward) placeIn(w); });
+$('newWard').addEventListener('click', () => { $('wardSheet').hidden = true; placeIn(firstEmptyWard()); });
 function resolveConflict(){
   if (!S.entered || S.bed == null || !S.room) return;
   const myPeer = (S.room.peers().find(p => p.sameTab) || {}).peer;
@@ -941,7 +997,7 @@ $('gform').addEventListener('submit', async e => {
   if (S.room) await new Promise(r => setTimeout(r, 1200));
   S.entered = true; pres.name = nm;
   if (S.room) S.room.presence({ ...pres }).catch(()=>{});
-  placeIn(hashWard() || autoWard());
+  placeIn(S.pickWard || hashWard() || autoWard());
   $('gate').hidden = true;
   [['bn','오, 신입 환자다!',300],['ms','어서 와, 여기 천국이야',1700],['ig','이 병동 소문 들었어?',3100],['dw','밤엔… 조심해요',4500],['jy','밤에는 병실 밖으로 나오지 마세요',5900]]
     .forEach(([id,t,ms]) => setTimeout(() => { S.bubbles[id] = { t, until: Date.now() + 3200 }; render(); }, ms));
@@ -973,41 +1029,77 @@ function wsRoom(url){
   open();
   return api;
 }
-/* 공개 MQTT 중계(정적 호스팅용): 각 탭이 자기 상태를 retained 메시지로 올리고, 끊기면 last will로 지운다. */
+/* 공개 MQTT 중계(정적 호스팅용)
+ * l/<id>          : 로비 — 병실 번호·자리만(작음, 3분마다 갱신). 병실 목록과 자동 배정에 씀.
+ * w/<병실>/<id>   : 자기 병실 채널 — 이름·행동·표현 등 자세한 상태. 같은 병실끼리만 주고받음.
+ * 끊기면 last will로 로비 흔적을 지우고, 오래된 흔적은 시간으로 걸러 낸다. */
 function mqttRoom(cfg){
   const me = 'p' + Math.random().toString(36).slice(2, 10);
-  const base = String(cfg.prefix || 'sinbyeong').replace(/\/+$/, '') + '/p/';
+  const base = String(cfg.prefix || 'sinbyeong').replace(/\/+$/, '') + '/';
   const urls = cfg.urls || [];
-  const map = new Map(); const mine = {};
-  let client = null, conn = false, urlIdx = 0, pubTimer = 0, pf = [], cf = [];
+  const lobby = new Map(), detail = new Map(); const mine = {};
+  let client = null, conn = false, urlIdx = 0, pubTimer = 0, curWard = null, pf = [], cf = [];
   const emitPeers = () => { const l = api.peers(); pf.forEach(f => { try { f(l); } catch(e){} }); };
   const emitConn = () => cf.forEach(f => { try { f(conn); } catch(e){} });
   const clean = o => { const out = {}; for (const [k, v] of Object.entries(o).slice(0, 20)) { if (k.length > 24) continue; if (v === null || typeof v === 'boolean' || (typeof v === 'number' && isFinite(v))) out[k] = v; else if (typeof v === 'string') out[k] = v.slice(0, 40); } return out; };
-  const pub = () => { if (client && conn) client.publish(base + me, JSON.stringify({ presence: mine, updatedAt: Date.now() }), { qos: 0, retain: true }); };
+  const wTopic = w => base + 'w/' + w + '/';
+  const pubLobby = () => { if (client && conn) client.publish(base + 'l/' + me, JSON.stringify({ ward: mine.ward ?? null, bed: mine.bed ?? null, updatedAt: Date.now() }), { qos: 0, retain: true }); };
+  const pubDetail = () => { if (client && conn && curWard != null) client.publish(wTopic(curWard) + me, JSON.stringify({ presence: mine, updatedAt: Date.now() }), { qos: 0, retain: true }); };
+  function setWard(w){
+    if (w === curWard) return;
+    if (client && conn) {
+      if (curWard != null) { client.publish(wTopic(curWard) + me, '', { qos: 0, retain: true }); client.unsubscribe(wTopic(curWard) + '+'); }
+      if (w != null) client.subscribe(wTopic(w) + '+');
+    }
+    detail.clear(); curWard = w; emitPeers();
+  }
   function start(){
     if (!window.mqtt || !urls.length) return;
     const c = window.mqtt.connect(urls[urlIdx % urls.length], {
       clientId: 'sb_' + me + Math.random().toString(36).slice(2, 6), clean: true, keepalive: 30, reconnectPeriod: 0, connectTimeout: 8000,
-      will: { topic: base + me, payload: '', qos: 0, retain: true } });
+      will: { topic: base + 'l/' + me, payload: '', qos: 0, retain: true } });
     client = c;
-    c.on('connect', () => { conn = true; c.subscribe(base + '+'); pub(); emitConn(); });
+    c.on('connect', () => { conn = true; c.subscribe(base + 'l/+'); const w = curWard; curWard = null; setWard(w); pubLobby(); pubDetail(); emitConn(); });
     c.on('message', (topic, buf) => {
-      const id = topic.slice(base.length); if (!id || id.includes('/')) return;
+      let map, id, maxAge;
+      if (topic.startsWith(base + 'l/')) { map = lobby; id = topic.slice(base.length + 2); maxAge = 420000; }
+      else if (topic.startsWith(base + 'w/')) {
+        const rest = topic.slice(base.length + 2).split('/'); if (rest.length !== 2 || rest[0] !== String(curWard)) return;
+        map = detail; id = rest[1]; maxAge = 90000;
+      } else return;
+      if (!id || id.includes('/')) return;
       if (!buf || !buf.length) { if (map.delete(id)) emitPeers(); return; }
       if (buf.length > 2048) return;
       let m; try { m = JSON.parse(buf.toString()); } catch(e) { return; }
-      if (!m || !m.presence || typeof m.presence !== 'object') return;
-      const at = Number(m.updatedAt) || 0; if (Date.now() - at > 90000) return; // 오래된 흔적은 무시
-      map.set(id, { presence: clean(m.presence), updatedAt: at, seen: Date.now() }); emitPeers();
+      if (!m) return;
+      const at = Number(m.updatedAt) || 0; if (Date.now() - at > maxAge) return; // 오래된 흔적은 무시
+      if (map === lobby) map.set(id, { presence: clean({ ward: m.ward, bed: m.bed }), updatedAt: at, seen: Date.now() });
+      else { if (!m.presence || typeof m.presence !== 'object') return; map.set(id, { presence: clean(m.presence), updatedAt: at, seen: Date.now() }); }
+      emitPeers();
     });
     const down = () => { if (client !== c) return; client = null; conn = false; emitConn(); try { c.end(true); } catch(e){} urlIdx++; setTimeout(start, Math.min(15000, 1500 * urlIdx)); };
     c.on('close', down); c.on('error', down);
   }
-  setInterval(() => { pub(); let ch = false; const now = Date.now(); for (const [id, p] of map) if (id !== me && now - p.seen > 75000) { map.delete(id); ch = true; } if (ch) emitPeers(); }, 25000);
-  window.addEventListener('pagehide', () => { try { if (client && conn) client.publish(base + me, '', { qos: 0, retain: true }); } catch(e){} });
+  setInterval(() => {
+    pubDetail();
+    let ch = false; const now = Date.now();
+    for (const [id, p] of detail) if (id !== me && now - p.seen > 75000) { detail.delete(id); ch = true; }
+    for (const [id, p] of lobby) if (id !== me && now - p.seen > 420000) { lobby.delete(id); ch = true; }
+    if (ch) emitPeers();
+  }, 25000);
+  setInterval(pubLobby, 180000);
+  window.addEventListener('pagehide', () => { try { if (client && conn) { client.publish(base + 'l/' + me, '', { qos: 0, retain: true }); if (curWard != null) client.publish(wTopic(curWard) + me, '', { qos: 0, retain: true }); } } catch(e){} });
   const api = {
-    peers: () => [...map].map(([id, p]) => ({ peer: id, sameTab: id === me, presence: p.presence, updatedAt: p.updatedAt })),
-    presence: patch => { Object.assign(mine, patch); clearTimeout(pubTimer); pubTimer = setTimeout(pub, 120); return Promise.resolve(); },
+    peers: () => {
+      const ids = new Set([...lobby.keys(), ...detail.keys()]);
+      return [...ids].map(id => { const d = detail.get(id), l = lobby.get(id); const p = d || l; return { peer: id, sameTab: id === me, presence: d ? d.presence : l.presence, updatedAt: p.updatedAt }; });
+    },
+    presence: patch => {
+      Object.assign(mine, patch);
+      if ('ward' in patch && mine.ward !== curWard) setWard(mine.ward);
+      if ('ward' in patch || 'bed' in patch) pubLobby();
+      clearTimeout(pubTimer); pubTimer = setTimeout(pubDetail, 120); return Promise.resolve();
+    },
     onPeers: f => { pf.push(f); return () => { pf = pf.filter(x => x !== f); }; },
     onConnection: f => { cf.push(f); return () => { cf = cf.filter(x => x !== f); }; },
     connected: () => conn,
@@ -1027,36 +1119,14 @@ async function connectRealtime(){
   try { room = await connectRealtime(); } catch(e) { room = null; }
   S.room = room;
   $('gload').textContent = room ? '병동 문이 열렸습니다' : '혼자 보기 모드로 열립니다';
+  refreshWardUI();
   roomResolve();
   if (!room) { render(); return; }
-  room.onPeers(() => { resolveConflict(); render(); }, () => render());
+  room.onPeers(() => { resolveConflict(); render(); refreshWardUI(); }, () => render());
   room.onConnection(() => render(), () => render());
   if (S.entered) room.presence({ ...pres }).catch(()=>{});
   render();
 })();
-
-/* ---------- 수정 의견 ---------- */
-let commentsApi = null;
-(async () => {
-  try { commentsApi = window.claude && window.claude.use ? await window.claude.use('comments') : null; } catch(e) { commentsApi = null; }
-  $('fbPin').hidden = !commentsApi;
-})();
-$('fbPin').addEventListener('click', async () => {
-  try {
-    const r = await commentsApi.openComposer({ element: $('scene') });
-    if (!r.opened) $('fbMsg').textContent = '댓글 창을 열지 못했어요. 페이지를 한 번 누른 뒤 다시 눌러 주세요.';
-  } catch(e) {
-    $('fbPin').hidden = true;
-    $('fbMsg').textContent = '이 보기에서는 댓글을 달 수 없어요. 직접 적어서 복사해 주세요.';
-  }
-});
-$('fbCopy').addEventListener('click', () => {
-  const v = view(); const ta = $('fbText'); const body = ta.value.trim();
-  if (!body) { $('fbMsg').textContent = '의견을 먼저 적어 주세요.'; ta.focus(); return; }
-  const txt = `[신병 더 무비 피드백]\n화면: ${v.p.n} (${v.p.s}${v.preview ? ', 미리보기' : ''}) · 확인 시각 ${$('clock').textContent} KST\n의견: ${body}`;
-  navigator.clipboard.writeText(txt).then(() => { $('fbMsg').textContent = '복사했어요. 메일이나 메신저에 붙여 넣어 보내 주세요.'; })
-    .catch(() => { ta.value = txt; ta.focus(); ta.select(); $('fbMsg').textContent = '선택해 두었어요. 직접 복사해 주세요.'; });
-});
 
 let lastIdx = nowInfo().idx;
 setInterval(() => {
