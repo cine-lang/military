@@ -70,6 +70,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 @keyframes stat{to{background-position:0 .6cqw}}
 .roof{position:absolute;left:57%;width:8%;top:0;height:8%;background:#8a8f87;border-radius:0 0 .4cqw .4cqw}
 .roof span{position:absolute;inset:0;display:grid;place-items:center;font-size:1.8cqw;color:#f1f4f2;white-space:nowrap;font-weight:700;line-height:1.1;text-align:center}
+.door{position:absolute;left:39%;width:22%;height:3.2%;border:0;padding:0;background:#9a8a6e;z-index:2;cursor:pointer}
+.door.top{top:0;border-radius:0 0 .6cqw .6cqw}.door.bottom{bottom:0;border-radius:.6cqw .6cqw 0 0}
+.door span{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:1.8cqw;font-weight:700;color:#5d6965}
+.door.top span{top:105%}.door.bottom span{bottom:105%}
+.winR{position:absolute;right:0;top:7%;bottom:7%;width:1.8%;background:repeating-linear-gradient(180deg,#bfe3f3 0 13cqw,#9fb3ad 13cqw 13.6cqw);box-shadow:inset .3cqw 0 0 #9fb3ad}
+.night-on .winR{background:repeating-linear-gradient(180deg,#0f1d33 0 13cqw,#2b3a44 13cqw 13.6cqw)}
 .wardsign{position:absolute;right:3%;top:1.6%;text-align:right;font-family:var(--f-disp);font-size:3.2cqw;color:#2f4a46;line-height:1}
 .wardsign small{display:block;font-family:var(--f-body);font-size:1.9cqw;color:#6e827d;margin-top:.4cqw}
 .station{position:absolute;left:31%;right:31%;bottom:0;height:7.5%;background:#cdd8d4;border-top:.6cqw solid #9fb0aa;display:grid;place-items:center;font-size:2.3cqw;color:#3c514c;font-weight:700}
@@ -234,7 +240,7 @@ window.SINBYEONG_MQTT = { prefix: 'cinelang/sinbyeong-movie/v1', urls: ['wss://b
 
 <div class="app">
   <header class="bar">
-    <div class="logo"><i></i><span>신병 더 무비</span> <small>국군양천병원 7병동</small></div>
+    <div class="logo"><i></i><span>신병 더 무비</span> <small>국군양천병원 31병동</small></div>
     <div class="chips">
       <span class="chip"><span class="live" id="liveDot"></span><b id="wardName">병실 배정 전</b> · 입원 동기 <span id="headcount">0/6</span></span>
       <span class="chip"><span class="clock" id="clock">--:--</span> <span class="small">KST</span></span>
@@ -246,15 +252,11 @@ window.SINBYEONG_MQTT = { prefix: 'cinelang/sinbyeong-movie/v1', urls: ['wss://b
   <main class="main">
     <div class="stage" data-comment-target>
       <div class="scene" id="scene" aria-label="병실 평면도">
-        <div class="wallT"></div>
-        <div class="win"></div>
-        <div class="tv" id="tv"></div>
-        <div class="roof"><span>옥상<br>계단↑</span></div>
-        <div class="wardsign" id="sign">7병동<small>1호실</small></div>
+        <div class="winR" aria-hidden="true"></div>
+        <button class="door top" id="doorTop" type="button" aria-label="위쪽 문 · 복도 TV"><span>문 · 복도 TV</span></button>
+        <div class="wardsign" id="sign">31병동<small>1호실</small></div>
         <div id="beds"></div>
-        <button class="curtain" id="curtain" type="button" data-label="면회 사절 · 장기 입원" aria-label="장기 입원 환자 커튼"></button>
-        <div class="fridge">냉장고</div>
-        <div class="station">간호사실</div>
+        <button class="door bottom" id="doorBottom" type="button" aria-label="아래쪽 문 · 매점"><span>문 · 매점</span></button>
         <div id="units"></div>
         <div class="night" id="night" hidden></div>
         <div class="exit">비상구</div>
@@ -307,7 +309,7 @@ window.SINBYEONG_MQTT = { prefix: 'cinelang/sinbyeong-movie/v1', urls: ['wss://b
     <p class="gsub">훈련 중 사고로 신병즈 단체 입원.<br>훈련 없는 꿀 같은 병가인 줄 알았는데,<br>밤마다 이 병동에선 이상한 일이 벌어진다.</p>
     <form class="band" id="gform">
       <div class="bc"></div>
-      <label for="nameIn" style="font-size:10px;letter-spacing:.1em;opacity:.7">환자명 · 7병동 · 훈련 중 부상</label>
+      <label for="nameIn" style="font-size:10px;letter-spacing:.1em;opacity:.7">환자명 · 31병동 · 훈련 중 부상</label>
       <input id="nameIn" maxlength="6" autocomplete="off" required>
     </form>
     <button class="btn pri" id="enterBtn" type="submit" form="gform">입원 수속하기</button>
@@ -361,104 +363,104 @@ function nowInfo(){
 }
 
 /* ---------- 인물 (교체 지점) ----------
- * 이름은 영화 '신병 더 무비: 군병원에 귀신이 산다' 출연진 배역 기준. 계급은 확인된 것만 표기.
- * 대사는 체험용 창작 — 판권사 검수 후 교체. img: 라이선스 얼굴 이미지(data URI 또는 URL).
- * bed: 0~5 입원 동기(실제 접속자), 8 장기 입원 환자, 나머지 신병즈. */
+ * 이름·계급은 영화 '신병 더 무비: 군병원에 귀신이 산다' 기준(판권사 피드백 반영). 대사는 체험용 창작.
+ * img: 라이선스 얼굴 이미지. bed: 0~4 왼쪽 줄(위→아래), 5~9 오른쪽 줄(창가). 5번은 '나'의 침대. */
 const NPCS = [
-  { id:'ms', bed:9,  rank:'상병', name:'박민석', img:'assets/faces/park-minseok.jpg',
-    lines:{ wake:['꿀잠 잤다!','다리 아직 아프다…'], vitals:['저 열 있나요?'], meal:['환자식도 맛있네'], rounds:['언제 퇴원해요?'], rehab:['목발 어렵다…'], free:['여기 천국이다','훈련 없어서 좋다'], meds:['약 쓰다…'], night:['무서워서 못 자겠어','…방금 뭐였어?'] },
-    replies:['오, 기합 좋다!','나도 충성!','같이 버티자'] },
-  { id:'dh', bed:10, rank:'', name:'임다혜', img:'assets/faces/im-dahye.jpg',
-    lines:{ wake:['…'], vitals:['36.5. 정상.'], meal:['(조용히 먹는 중)'], rounds:['…괜찮습니다'], rehab:['…'], free:['재밌네.','(TV 보는 중)'], meds:['…'], night:['…들었어?'] },
-    replies:['…응.','재밌네.','(끄덕)'] },
-  { id:'bn', bed:11, rank:'일병', name:'문빛나리', img:'assets/faces/moon-bitnari.jpg',
+  { id:'bn', bed:0, rank:'일병', name:'문빛나리', img:'assets/faces/moon-bitnari.jpg',
     lines:{ wake:['5분만…','왜 다리에 멍이…'], vitals:['체온계 고장 아니에요?'], meal:['이걸로 배가 차?','간식 어디 갔어'], rounds:['계속 입원하고 싶습니다'], rehab:['이거 꼭 해야 돼?'], free:['평생 여기 살래','매점 갈 사람'], meds:['약 하나 더 주세요'], night:['배고파…'] },
     replies:['오 신입 환자!','ㅋㅋ 귀엽네','나한테 경례해'] },
-  { id:'ym', bed:12, rank:'일병', name:'성윤모', img:'assets/faces/seong-yunmo.jpg',
-    lines:{ wake:['남의 부대 애들이랑 한 병실이네'], vitals:['나는 괜찮아'], meal:['많이 먹어 둬'], rounds:['다른 애들 먼저 봐 주세요'], rehab:['같이 걷자'], free:['저 커튼 안에 누가 있는 거야?','밤엔 일찍 자'], meds:['약 먹었어?'], night:['저 커튼… 움직였어'] },
-    replies:['오, 좋은데?','힘내라','잘 지내 보자'] },
-  { id:'ig', bed:13, rank:'', name:'최일구', img:'assets/faces/choi-ilgu.jpg',
+  { id:'ms', bed:1, rank:'상병', name:'박민석', img:'assets/faces/park-minseok.jpg',
+    lines:{ wake:['꿀잠 잤다!','다리 아직 아프다…'], vitals:['저 열 있나요?'], meal:['환자식도 맛있네'], rounds:['언제 퇴원해요?'], rehab:['목발 어렵다…'], free:['여기 천국이다','훈련 없어서 좋다'], meds:['약 쓰다…'], night:['무서워서 못 자겠어','…방금 뭐였어?'] },
+    replies:['오, 기합 좋다!','나도 충성!','같이 버티자'] },
+  { id:'ig', bed:2, rank:'하사', name:'최일구', img:'assets/faces/choi-ilgu.jpg',
     lines:{ wake:['다들 어젯밤 기억나?'], vitals:['혈압 재면 나 웃는다'], meal:['남길 거면 나 줘'], rounds:['선생님, 저 아직 아파요'], rehab:['천천히 해, 천천히'], free:['이거 흥미진진한데','소문 들었어?'], meds:['약 먹고 자라'], night:['오, 재밌어지는데…'] },
     replies:['오 그래 그래','재밌네 너','충성은 됐고'] },
-  { id:'sj', bed:14, rank:'', name:'오석진', img:null,
-    lines:{ wake:['어젯밤 누가 돌아다녔대'], vitals:['간호장교님 오셨다'], meal:['오늘 죽이다'], rounds:['괜찮습니다!'], rehab:['하나, 둘'], free:['이 병원 소문 알아?','3시 33분 얘기 들었어?'], meds:['약 받았습니다'], night:['…쉿'] },
-    replies:['어 반갑다','힘내','오케이'] },
-  { id:'bnm', bed:15, rank:'', name:'최병남', img:null,
-    lines:{ wake:['잘 잤…나?'], vitals:['맥박 빠르대'], meal:['국 맛있다'], rounds:['괜찮아요'], rehab:['다리 풀린다'], free:['낮잠 최고','TV 채널 돌리지 마'], meds:['네네'], night:['zzz…'] },
-    replies:['어어','반갑다','좋아'] },
-  { id:'cs', bed:6,  rank:'', name:'강찬석', img:null,
-    lines:{ wake:['시끄러워'], vitals:['빨리 재'], meal:['이게 밥이야?'], rounds:['언제 나가'], rehab:['이딴 걸 왜'], free:['건드리지 마','TV 소리 줄여'], meds:['…'], night:['누가 자꾸 깨워'] },
-    replies:['뭐.','…','어'] },
-  { id:'dw', bed:7,  rank:'', name:'김동우', img:null,
+  { id:'dh', bed:3, rank:'상병', name:'임다혜', img:'assets/faces/im-dahye.jpg',
+    lines:{ wake:['…'], vitals:['36.5. 정상.'], meal:['(조용히 먹는 중)'], rounds:['…괜찮습니다'], rehab:['…'], free:['재밌네.','(TV 보는 중)'], meds:['…'], night:['…들었어?'] },
+    replies:['…응.','재밌네.','(끄덕)'] },
+  { id:'ym', bed:4, rank:'상병', name:'성윤모', img:'assets/faces/seong-yunmo.jpg',
+    lines:{ wake:['남의 부대 애들이랑 한 병실이네'], vitals:['나는 괜찮아'], meal:['많이 먹어 둬'], rounds:['다른 애들 먼저 봐 주세요'], rehab:['같이 걷자'], free:['저 신규 환자, 말이 없네','밤엔 일찍 자'], meds:['약 먹었어?'], night:['방금… 누가 나갔어?'] },
+    replies:['오, 좋은데?','힘내라','잘 지내 보자'] },
+  { id:'jh', bed:6, rank:'상병', name:'유재훈', img:null,
+    lines:{ wake:['…'], vitals:['…'], meal:['(한 숟갈도 뜨지 않는다)'], rounds:['…괜찮습니다'], rehab:['…'], free:['(창밖을 본다)','…'], meds:['…'], night:['…'] },
+    replies:['…','(고개만 끄덕인다)'] },
+  { id:'dw', bed:7, rank:'상병', name:'김동우', img:null,
     lines:{ wake:['밤에 무슨 소리 안 났어요?'], vitals:['저 손 떨려요'], meal:['밥이 안 넘어가'], rounds:['밤에 잠을 못 자요'], rehab:['천천히 할게요'], free:['혼자 있기 싫어','불 끄지 마요'], meds:['수면제 주시면 안 돼요?'], night:['무, 무서워…'] },
     replies:['아, 안녕','같이 있어 줘','고마워'] },
+  { id:'cs', bed:8, rank:'병장', name:'강찬석', img:null,
+    lines:{ wake:['시끄러워'], vitals:['빨리 재'], meal:['이게 밥이야?'], rounds:['언제 나가'], rehab:['이딴 걸 왜'], free:['건드리지 마','TV 소리 줄여'], meds:['…'], night:['누가 자꾸 깨워'] },
+    replies:['뭐.','…','어'] },
+  { id:'bnm', bed:9, rank:'병장', name:'최병남', img:null,
+    lines:{ wake:['잘 잤…나?'], vitals:['맥박 빠르대'], meal:['국 맛있다'], rounds:['괜찮아요'], rehab:['다리 풀린다'], free:['낮잠 최고','TV 채널 돌리지 마'], meds:['네네'], night:['zzz…'] },
+    replies:['어어','반갑다','좋아'] },
 ];
 const NURSE = { id:'jy', rank:'간호장교', name:'유정연', img:null,
   lines:{ wake:['다들 일어나세요'], vitals:['팔 걷어 주세요','체온 잴게요'], meal:['남기지 마세요'], rounds:['군의관님 오십니다'], rehab:['무리하지 마세요'], free:['병실에서 뛰지 마세요'], meds:['약 먹는 거 확인할게요','밤엔 병실 밖으로 나오지 마세요'], night:['…다들 자고 있죠?','3시 33분엔 순찰 안 돌아요'] } };
-const PATIENT = { id:'jh', name:'유재훈', img:null }; // 장기 입원 환자 — 정체는 단서로 밝혀짐
-const NPC_BEDS = new Set(NPCS.map(n => n.bed).concat([8]));
+const OFFICER = { id:'sj', rank:'소위', name:'오석진', img:null,
+  lines:{ wake:['다들 일어났나'], vitals:['상태 어떤가'], meal:['밥 남기지 마라'], rounds:['군의관님, 부탁드립니다'], rehab:['무리하지 마라'], free:['소란 피우지 마라','이 병동 소문, 들은 적 있나?'], meds:['오늘 밤엔 다들 병실에 있어라'] } };
+const MY_BED = 5;
 const HUMAN_MAX = 6;
 const npcLabel = n => (n.rank ? n.rank + ' ' : '') + n.name;
 
-/* ---------- 괴담 ---------- */
-const SLOTS = ['23:13','00:44','02:22','03:33','04:44'].map(t => ({ t, sm: toMin(t) }));
+/* ---------- 괴담 ----------
+ * 매일 밤 같은 순서로 일어나는 5건. who: 일으키는 인물, follow: 따라 나서는 인물. */
 const EV = {
-  roof:   { n:'옥상으로 가는 발소리', x:61, y:11, rot:0,   lines:['올라가야 해…','위에서 누가 불러'] },
-  binge:  { n:'간호사실 냉장고 앞', x:15, y:88.5, rot:-90, lines:['배고파… 더…','이거 다 내 거야'] },
-  march:  { n:'불 꺼진 복도의 제식훈련', x:50, y:50, rot:0, lines:['좌향좌…','하나, 둘…','우향우…'], march:true },
-  whisper:{ n:'커튼 앞의 속삭임', x:59, y:16, rot:90, lines:['거기 누구 있어요?','…네, 알겠습니다'] },
-  window: { n:'3시 33분, 창가의 환자', x:17, y:10.5, rot:0, lines:['…','집에 가고 싶다'], patient:true },
+  leave:     { sound:'문을 열고 나가는 소리', lines:['…','(끼익)'], followLines:['유재훈? 어디 가?','잠깐만…'] },
+  nightmare: { sound:'악몽을 꾸는 소리', pose:'lie', lines:['으윽…','숨이… 안 쉬어져…'] },
+  talk:      { sound:'혼잣말을 하는 말소리', pose:'sit', lines:['죄송합니다…','정말 죄송합니다…'] },
+  vanish:    { sound:'헐떡이는 숨소리', lines:['(헉… 헉…)'], searchLines:['문빛나리!','빛나리 어디 갔어?','화장실도 없어!'] },
+  eat:       { sound:'허겁지겁 먹는 소리', pose:'eat', lines:['냠… 냠…','더… 더…'] },
 };
-function nightPlan(date){
-  const types = ['roof','binge','march','whisper'];
-  const ppl = NPCS.map(n => n.id);
-  const sh = (arr, seed) => arr.map((v,i) => [hash(seed + v + i), v]).sort((a,b) => a[0]-b[0]).map(x => x[1]);
-  const t = sh(types, date + 't'), who = sh(ppl, date + 'w');
-  return SLOTS.map((s,i) => i === 3 ? { i, t:s.t, sm:s.sm, type:'window', who:null } : { i, t:s.t, sm:s.sm, type: t[i > 3 ? 3 : i], who: who[i > 3 ? 3 : i] });
-}
+const PLAN = [
+  { t:'23:13', type:'leave',     who:'jh', follow:'ms' },
+  { t:'00:44', type:'nightmare', who:'jh' },
+  { t:'02:22', type:'talk',      who:'dw' },
+  { t:'03:33', type:'vanish',    who:'bn' },
+  { t:'04:44', type:'eat',       who:'cs' },
+].map((e, i) => ({ ...e, i, sm: toMin(e.t) }));
+function nightPlan(date){ return PLAN; }
 function activeEvent(v){
   if (v.p.k !== 'night') return null;
-  const plan = nightPlan(v.preview ? nowInfo().date : v.date);
-  if (v.preview) { const i = Math.floor(Date.now()/11000) % 5; return { ...plan[i], key:'preview#'+i, left:null }; }
-  for (const e of plan) {
+  if (v.preview) { const i = Math.floor(Date.now()/11000) % 5; return { ...PLAN[i], key:'preview#'+i, left:null }; }
+  for (const e of PLAN) {
     const diff = ((v.m - e.sm) + 1440) % 1440;
     if (diff < 30) return { ...e, key: v.date + '#' + e.i, left: 30 - diff };
   }
   return null;
 }
 function nextEventIn(v){
-  const plan = nightPlan(v.date); let best = 1e9;
-  for (const e of plan) { const d = ((e.sm - v.m) + 1440) % 1440; if (d > 0 && d < best) best = d; }
+  let best = 1e9;
+  for (const e of PLAN) { const d = ((e.sm - v.m) + 1440) % 1440; if (d > 0 && d < best) best = d; }
   return best;
 }
 const npcById = id => NPCS.find(n => n.id === id);
 
 /* ---------- 단서 ---------- */
 const CLUES = [
-  { id:'roof',    hint:'밤, 옥상 계단에서' },
-  { id:'binge',   hint:'밤, 냉장고 앞에서' },
-  { id:'march',   hint:'밤, 복도 한가운데서' },
-  { id:'whisper', hint:'밤, 커튼 앞에서' },
-  { id:'window',  hint:'3시 33분, 창가에서' },
-  { id:'rounds',  hint:'회진 때 군의관에게' },
-  { id:'chart',   hint:'자유시간, 커튼 너머에서' },
-  { id:'vitals',  hint:'아침 측정 때 간호장교에게' },
+  { id:'eat',       hint:'새벽 4시 44분, 허겁지겁 먹는 소리' },
+  { id:'talk',      hint:'새벽 2시 22분, 혼잣말 소리' },
+  { id:'leave',     hint:'밤 11시 13분, 문을 여는 소리' },
+  { id:'nightmare', hint:'0시 44분, 악몽 소리' },
+  { id:'vanish',    hint:'3시 33분, 헐떡이는 숨소리' },
+  { id:'rounds',    hint:'회진 때 군의관에게' },
+  { id:'chart',     hint:'자유시간, 신규 환자 곁에서' },
+  { id:'vitals',    hint:'아침 측정 때 간호장교에게' },
 ];
+const CLUE_KEY = 'gh2.clues';
 let clues = {};
-try { clues = JSON.parse(store.get('gh.clues') || '{}') || {}; } catch(e) { clues = {}; }
-function addClue(id, text){
+try { clues = JSON.parse(store.get(CLUE_KEY) || '{}') || {}; } catch(e) { clues = {}; }
+function addClue(id, text, key){
   if (clues[id]) return false;
-  clues[id] = { t:text, at: Date.now() }; store.set('gh.clues', JSON.stringify(clues));
+  clues[id] = { t:text, at: Date.now(), key }; store.set(CLUE_KEY, JSON.stringify(clues));
   return true;
 }
-function clueText(type, who, t){
-  const nm = who ? npcLabel(npcById(who)) : '';
+function clueText(type, t){
   return ({
-    roof:   `${t}, ${josa(nm,'이','가')} 옥상 계단 문 앞에 서 있었다. 아침에 물어보니 아무것도 기억하지 못한다.`,
-    binge:  `${t}, ${josa(nm,'이','가')} 간호사실 냉장고를 비웠다. 평소엔 손도 안 대던 음식까지.`,
-    march:  `${t}, ${josa(nm,'이','가')} 불 꺼진 복도에서 혼자 제식훈련을 했다. 구령은 아무도 하지 않았다.`,
-    whisper:`${t}, ${josa(nm,'이','가')} 장기 입원 환자의 커튼 앞에서 누군가와 대화했다. 커튼 안은 조용했다.`,
-    window: `${t}, 커튼 뒤 장기 입원 환자가 창가에 서 있었다. 환자복 명찰이 비어 있다.`,
+    eat:       `${t}, 강찬석이 무언가를 먹고 있다. 아침에 물어보니 아무것도 기억하지 못한다.`,
+    talk:      `${t}, 김동우가 누군가와 대화를 하고 있다. 연신 죄송하다는 말을 반복한다.`,
+    leave:     `${t}, 유재훈의 침대가 비어 있다. 박민석이 의아하게 여기고 따라나선다.`,
+    nightmare: `${t}, 유재훈이 목을 움켜잡고 괴로워한다. 악몽을 꾸는 듯하다.`,
+    vanish:    `${t}, 문빛나리가 사라졌다. 모두 문빛나리를 찾아 나선다.`,
   })[type];
 }
 
@@ -499,19 +501,19 @@ function people(v){
 }
 
 /* ---------- 위치 ---------- */
-const bedTop = b => 11.6 + (b % 8) * 9.4;
-const bedL = b => b < 8;
+const bedTop = b => 8.6 + (b % 5) * 17.2;
+const bedL = b => b < 5;
 function bedSpot(b, pose){
-  const L = bedL(b), y = bedTop(b) + 4.1;
-  if (pose === 'lie') return { x: L ? 8.6 : 91.4, y, rot:0, pose:'lie' };
-  if (pose === 'sit') return { x: L ? 26 : 74, y, rot:0, pose:'sit' };
-  return { x: L ? 39 : 61, y, rot: L ? 90 : -90, pose:'stand' };
+  const L = bedL(b), y = bedTop(b) + 7.2;
+  if (pose === 'lie') return { x: L ? 9 : 91, y, rot:0, pose:'lie', fromBed:true };
+  if (pose === 'sit' || pose === 'eat') return { x: L ? 26 : 74, y, rot:0, pose, fromBed:true };
+  return { x: L ? 39 : 61, y, rot: L ? 90 : -90, pose:'stand', fromBed:true };
 }
-function slotIndex(b){ return b; }
+function chairSpot(slot, pose){ return { x: slot % 2 ? 56 : 44, y: 20 + Math.floor(slot / 2) * 25 + (slot % 2) * 6, rot:0, pose: pose === 'eat' ? 'eat' : 'stand' }; }
 function actSpot(act, i){
-  if (act === 'tv') return { x: 39 + (i%5)*5.5, y: 14 + Math.floor(i/5)*5.5, rot:0, pose:'stand' };
-  if (act === 'lounge') return { x: 36 + (i%5)*7, y: 87 - Math.floor(i/5)*5, rot:180, pose:'stand' };
-  if (act === 'peek') return { x: 59, y: 16, rot:90, pose:'stand' };
+  if (act === 'tv') return { x: 38 + (i%5)*6, y: 7.5 + Math.floor(i/5)*4.5, rot:0, pose:'stand' };
+  if (act === 'lounge') return { x: 38 + (i%5)*6, y: 92 - Math.floor(i/5)*4.5, rot:180, pose:'stand' };
+  if (act === 'peek') { const s = bedSpot(6, 'stand'); return { ...s, x: 59, y: s.y + 3, fromBed:false }; }
   return null;
 }
 function dayPose(k, b, who, v, i, extra){
@@ -532,7 +534,7 @@ function dayPose(k, b, who, v, i, extra){
 const bedEls = [];
 (function(){
   const host = $('beds');
-  for (let b=0;b<16;b++){
+  for (let b=0;b<10;b++){
     const el = document.createElement('div');
     el.className = 'bed ' + (bedL(b) ? 'L' : 'R');
     el.style.top = bedTop(b) + '%';
@@ -548,9 +550,9 @@ const bedEls = [];
     sc.appendChild(b);
   });
 })();
-tapAct($('tv'), 'tv');
-tapAct(document.querySelector('.station'), 'lounge');
-bedEls.forEach((el, b) => { el.addEventListener('click', () => { if (b === S.bed) { const v = view(); if (v.p.k === 'free' && S.entered) { S.act = S.act === 'bed' ? 'nap' : 'bed'; push({ act: S.act }); } } }); });
+tapAct($('doorTop'), 'tv');
+tapAct($('doorBottom'), 'lounge');
+bedEls.forEach((el, b) => { el.addEventListener('click', () => { if (b === MY_BED) { const v = view(); if (v.p.k === 'free' && S.entered) { S.act = S.act === 'bed' ? 'nap' : 'bed'; push({ act: S.act }); } } }); });
 function resetLocal(){ S.steps = 0; S.lastFoot = null; S.thermo = { t0:0, val:null }; S.roundsAns = null; S.chartOpen = false; }
 $('pvexit').addEventListener('click', () => { S.preview = null; resetLocal(); render(); });
 
@@ -560,10 +562,11 @@ const SOUP = ['맑은 무국','미역국','콩나물국','감잣국','계란국'
 const SIDE = ['계란찜','두부조림','시금치나물','생선구이','닭가슴살조림','감자채볶음','연근조림','백김치'];
 const DES = ['요구르트','두유','바나나','사과 반쪽'];
 function menu(v){
+  if (v.p.s === '12:00') return { mainLabel:'메인', main:'고등어 순살 조림', soup:'된장국', sides:['어묵볶음','김치'], des:'바나나' };
   const sd = hash(v.key);
   const pk = (a,o) => a[(sd >>> o) % a.length];
   const sides = []; for (let o=0; sides.length<3 && o<30; o+=3){ const x = pk(SIDE,o); if (!sides.includes(x)) sides.push(x); }
-  return [pk(MAIN,0), pk(SOUP,5), ...sides, pk(DES,13)];
+  return { mainLabel:'주식', main:pk(MAIN,0), soup:pk(SOUP,5), sides, des:pk(DES,13) };
 }
 
 /* ---------- 임무 패널 ---------- */
@@ -573,13 +576,8 @@ function taskHTML(v, ev){
   const head = (title, sub, alert) => `<div class="eyebrow">${v.p.s}–${v.p.e} · ${remainText(v)}</div><div class="h">${title}</div><p class="p">${sub}</p>`;
   if (!S.entered) return head(v.p.n, '입원 수속을 마치면 지금 일과에 바로 합류합니다.');
   if (k === 'wake') {
-    const plan = nightPlan(dayBefore(v.date));
-    const items = plan.map(e => {
-      const c = clues[e.type] && clues[e.type].key === (dayBefore(v.date) + '#' + e.i);
-      const who = e.type === 'window' ? '장기 입원 환자' : (c ? npcLabel(npcById(e.who)) : '누군가');
-      return `<li><span class="t">${e.t}</span><span>${who} · ${EV[e.type].n}</span></li>`;
-    }).join('');
-    return head('기상 · 밤사이 병동 기록', '간호장교가 커튼을 걷습니다. 어젯밤 당직 일지에 이상 행동이 다섯 건 적혀 있어요. 직접 보지 못한 사건은 누가 했는지 알 수 없습니다.')
+    const items = PLAN.map(e => `<li><span class="t">${e.t}</span><span>누군가 · ${EV[e.type].sound}</span></li>`).join('');
+    return head('기상 · 밤사이 병동 기록', '간호장교가 커튼을 걷습니다. 어젯밤 당직 일지에 이상한 소리가 다섯 번 적혀 있어요. 누가 낸 소리인지는 밤에 직접 지켜봐야 알 수 있습니다.')
       + `<ul class="report">${items}</ul>`
       + (done ? '<div class="ok">기상 완료. 다들 어젯밤 일을 기억하지 못합니다.</div>' : '<button class="btn pri" data-act="wake" type="button">일어나기</button>');
   }
@@ -595,16 +593,16 @@ function taskHTML(v, ev){
       + `<div class="big mono" id="thv">--.-℃</div><button class="btn pri thermo" id="thermo" type="button">꾹 눌러서 체온 재기</button>`;
   }
   if (k === 'meal') {
-    const it = menu(v), st = S.ate[v.key] || 0;
-    return head(v.p.n, '환자식이 나왔습니다. 어젯밤 냉장고 사건 이후로 병동 간식이 금지됐어요.')
-      + `<div class="tray-ui"><div class="w2"><span><span class="lbl">주식</span>${it[0]}</span></div><div class="w2"><span><span class="lbl">국</span>${it[1]}</span></div><div><span>${it[2]}</span></div><div><span>${it[3]}</span></div><div><span>${it[4]}</span></div><div><span><span class="lbl">후식</span>${it[5]}</span></div></div>`
+    const m = menu(v), st = S.ate[v.key] || 0, sp = 12 / (m.sides.length + 1);
+    return head(v.p.n, '환자식이 나왔습니다. 어젯밤 사건 이후로 병동 간식이 금지됐어요.')
+      + `<div class="tray-ui" style="grid-template-columns:repeat(12,minmax(0,1fr))"><div style="grid-column:span 6"><span><span class="lbl">${m.mainLabel}</span>${m.main}</span></div><div style="grid-column:span 6"><span><span class="lbl">국</span>${m.soup}</span></div>${m.sides.map(x => `<div style="grid-column:span ${sp}"><span>${x}</span></div>`).join('')}<div style="grid-column:span ${sp}"><span><span class="lbl">후식</span>${m.des}</span></div></div>`
       + (done ? '<div class="ok">다 먹었습니다. 문빛나리 일병이 식판을 노려봅니다.</div>' : `<button class="btn pri" data-act="eat" type="button">${st ? '다 먹었습니다' : '잘 먹겠습니다'}</button>`);
   }
   if (k === 'rounds') {
     const A = {
       leg:  '군의관: 뼈는 잘 붙고 있어. 재활 빠지지 마.',
       food: '군의관: 병원 밥은 원래 그래. 참아.',
-      night:'군의관: …꿈이겠지. 그리고 그 커튼 쳐진 침대 얘기는 꺼내지 마. 내 담당 아니야.',
+      night:'군의관: …꿈이겠지. 그리고 그 신규 환자 얘기는 꺼내지 마. 내 담당 아니야.',
     };
     if (S.roundsAns) return head('군의관 회진', '군의관이 차트를 넘기며 병상 옆에 섭니다.') + `<div class="quote">${A[S.roundsAns]}</div><div class="ok">회진 끝</div>`;
     return head('군의관 회진', '군의관이 묻습니다. "어디 불편한 데 없나?"')
@@ -618,9 +616,9 @@ function taskHTML(v, ev){
       + (done ? '<div class="ok">복도 완주. 재활 치료 끝.</div>' : `<div class="row" style="margin-top:10px"><button class="btn${need==='왼발'?' pri':''}" data-act="foot" data-f="왼발" type="button">왼발</button><button class="btn${need==='오른발'?' pri':''}" data-act="foot" data-f="오른발" type="button">오른발</button></div>`);
   }
   if (k === 'free') {
-    const A = [['bed','침대에서 뒹굴기'],['nap','낮잠'],['tv','TV 보기'],['lounge','매점·휴게실'],['peek','커튼 너머 엿보기']];
+    const A = [['bed','침대에서 뒹굴기'],['nap','낮잠'],['tv','복도 TV 보기'],['lounge','매점·휴게실'],['peek','신규 환자 엿보기']];
     let extra = '';
-    if (S.act === 'peek') extra = `<div class="quote">커튼 틈으로 침대 발치의 차트가 보입니다. 환자명 칸은 ${clues.chart ? '<b>유재훈</b>' : '희미해서 읽을 수 없고'}, 입원일 칸은 지워져 있습니다. 소속 부대 칸에는 '신화'라고만 적혀 있어요.</div>`;
+    if (S.act === 'peek') extra = '<div class="quote">환자명은 유재훈. 어딘가 공허한 눈동자에 말이 없습니다. 무슨 생각을 하는지 모르겠어요.</div>';
     return head(v.p.n, '훈련도 점호도 없는 시간. 다들 이 시간만 기다립니다. 같은 병실 동기들에게도 내가 어디 있는지 보여요.')
       + `<div class="acts">${A.map(([id,n]) => `<button class="btn" data-act="act" data-v="${id}" aria-pressed="${S.act===id}" type="button">${n}</button>`).join('')}</div>` + extra;
   }
@@ -631,13 +629,12 @@ function taskHTML(v, ev){
   // night
   if (ev) {
     const e = EV[ev.type];
-    const who = ev.type === 'window' ? '장기 입원 환자' : npcLabel(npcById(ev.who));
     const ppl = people(v);
     const saw = ppl.filter(p => p.presence.saw === ev.key).length;
     const mine = pres.saw === ev.key || (ev.key.startsWith('preview') && S.done[ev.key]);
-    return `<div class="eyebrow">${ev.t} · 괴담 발생${ev.left != null ? ' · ' + ev.left + '분 동안' : ''}</div><div class="h">${e.n}</div>`
-      + `<p class="p">${josa(who,'이','가')} ${ev.type === 'window' ? '커튼 밖으로 나왔습니다.' : '잠든 채로 일어났습니다.'} 깨우지 말고 지켜보세요. 이 병실 목격자 ${saw}명.</p>`
-      + (mine ? '<div class="ok">목격했습니다. 수사 노트에 적었어요.</div>' : '<button class="btn red" data-act="witness" type="button">숨죽이고 목격하기</button>');
+    return `<div class="eyebrow">${ev.t} · 괴담 발생${ev.left != null ? ' · ' + ev.left + '분 동안' : ''}</div><div class="h">${e.sound}</div>`
+      + `<p class="p">어둠 속에서 ${e.sound}가 들립니다. 깨우지 말고 숨죽이고 지켜보세요. 이 병실 목격자 ${saw}명.</p>`
+      + (mine ? `<div class="quote">${escapeHTML(clueText(ev.type, ev.t))}</div><div class="ok">수사 노트에 적었어요.</div>` : '<button class="btn red" data-act="witness" type="button">숨죽이고 목격하기</button>');
   }
   const n = v.preview ? null : nextEventIn(v);
   return head('소등', `조용합니다. 너무 조용해요.${n != null ? ` 다음 이상 징후까지 약 ${n}분.` : ''} 간호장교 유정연이 손전등을 들고 복도를 돕니다.`)
@@ -652,7 +649,7 @@ function renderNotes(){
   $('notes').innerHTML = CLUES.map((c,i) => clues[c.id]
     ? `<li><b>${String(i+1).padStart(2,'0')}</b>${escapeHTML(clues[c.id].t)}</li>`
     : `<li class="lock"><b>${String(i+1).padStart(2,'0')}</b>??? · ${c.hint}</li>`).join('')
-    + (n >= CLUES.length ? '<li class="teaser">단서를 모두 모았습니다. 장기 입원 환자 유재훈은 누구일까요? 진실은 12월 30일, 극장에서.</li>' : '');
+    + (n >= CLUES.length ? '<li class="teaser">단서를 모두 모았습니다. 신규 환자 유재훈은 누구일까요? 진실은 12월 30일, 극장에서.</li>' : '');
 }
 
 /* ---------- render ---------- */
@@ -697,10 +694,10 @@ function render(){
   const d = n.d; $('clock').textContent = String(d.getUTCHours()).padStart(2,'0') + ':' + String(d.getUTCMinutes()).padStart(2,'0');
   const dd = Math.round((Date.parse(DISCHARGE) - Date.parse(ymd(d))) / 864e5);
   $('dayChip').textContent = dd > 0 ? `퇴원 D-${dd}` : dd === 0 ? '오늘 퇴원 · 신병 더 무비 개봉' : '퇴원 완료';
-  $('wardName').textContent = S.ward ? `7병동 ${S.ward}호실` : '병실 배정 전';
+  $('wardName').textContent = S.ward ? `31병동 ${S.ward}호실` : '병실 배정 전';
   $('headcount').textContent = `${ppl.length}/${HUMAN_MAX}`;
   $('liveDot').className = 'live' + (S.room && S.room.connected() ? ' on' : '');
-  $('sign').firstChild.nodeValue = '7병동';
+  $('sign').firstChild.nodeValue = '31병동';
   $('sign').querySelector('small').textContent = (S.ward || 1) + '호실';
   $('hashHint').textContent = '#ward-' + (S.ward || 1);
   [...$('sched').children].forEach((b,i) => { b.classList.toggle('now', i === n.idx); b.classList.toggle('pv', S.preview === i); });
@@ -711,47 +708,54 @@ function render(){
   $('scene').classList.toggle('night-on', night);
   $('night').hidden = !night;
   $('night').classList.toggle('flick', !!ev);
-  const tv = $('tv'); tv.classList.toggle('glow', k === 'free' && !night); tv.classList.toggle('static', night && ev && ev.type === 'whisper');
-  const cur = $('curtain'); cur.classList.toggle('open', !!(ev && ev.type === 'window'));
-  cur.dataset.label = (ev && ev.type === 'window') ? '' : (clues.chart ? '유재훈 · 장기 입원' : '면회 사절 · 장기 입원');
   // NPC speech every 7s
   const slot = Math.floor(now/7000);
   if (slot !== S.npcSlot) {
     S.npcSlot = slot;
     if (!night) {
-      const pool = NPCS.concat(hash('n'+slot) % 4 === 0 ? [NURSE] : []);
+      const pool = NPCS.concat(hash('n'+slot) % 4 === 0 ? [NURSE, OFFICER] : []);
       const c = pool[hash('s'+slot) % pool.length]; const ls = c.lines[k] || [];
       if (ls.length) S.bubbles[c.id] = { t: ls[hash(c.id+slot) % ls.length], until: now + 3800 };
     } else if (ev) {
-      const id = ev.type === 'window' ? PATIENT.id : ev.who;
-      const ls = EV[ev.type].lines; S.bubbles[id] = { t: ls[slot % ls.length], until: now + 4200 };
+      const e = EV[ev.type];
+      if (ev.type === 'vanish') { const pool = NPCS.filter(x => x.id !== ev.who); const c = pool[hash('v'+slot) % pool.length]; S.bubbles[c.id] = { t: e.searchLines[slot % e.searchLines.length], until: now + 4200 }; }
+      else if (ev.type === 'leave' && slot % 2) S.bubbles[ev.follow] = { t: e.followLines[slot % e.followLines.length], until: now + 4200 };
+      else S.bubbles[ev.who] = { t: e.lines[slot % e.lines.length], until: now + 4200 };
     } else if (hash('q'+slot) % 3 === 0) {
       S.bubbles[NURSE.id] = { t: rnd(NURSE.lines.night), until: now + 3600 };
     }
   }
   // beds
   const occupant = {};
-  ppl.forEach(p => occupant[p.presence.bed] = { label: cleanName(p.presence.name) });
+  if (S.entered) occupant[MY_BED] = { label: cleanName(pres.name) };
   NPCS.forEach(c => occupant[c.bed] = { label: c.name });
   const seen = new Set();
   const lyingBeds = new Set();
   // NPCs
   const lazyId = nightPlan(dayBefore(v.date))[1].who;
   NPCS.forEach((c, i) => {
-    let s, possessed = false;
-    if (night && ev && ev.who === c.id) {
-      const e = EV[ev.type]; possessed = true;
-      s = { x:e.x, y:e.y, rot: e.march ? [0,90,180,270][Math.floor(now/1600) % 4] : e.rot, pose:'stand' };
-    } else s = dayPose(k, c.bed, c.id, v, i + 3, { lazy: k === 'wake' && c.id === lazyId, act: npcAct(c, v) });
+    let s = null, possessed = false;
+    if (night && ev) {
+      const e = EV[ev.type];
+      if (ev.who === c.id) {
+        possessed = true;
+        if (ev.type === 'vanish') { lyingBeds.add(c.bed); return; }
+        s = ev.type === 'leave' ? { x:50, y:6.5, rot:0, pose:'stand' } : bedSpot(c.bed, e.pose);
+        if (ev.type === 'leave') lyingBeds.add(c.bed);
+      } else if (ev.type === 'leave' && c.id === ev.follow) s = { x:50, y:17, rot:0, pose:'stand' };
+      else if (ev.type === 'vanish') s = { x: i % 2 ? 56 : 44, y: 14 + (i * 9) % 74, rot: (i * 90) % 360, pose:'stand' };
+    }
+    if (!s) s = dayPose(k, c.bed, c.id, v, i + 3, { lazy: k === 'wake' && c.id === lazyId, act: npcAct(c, v) });
     if (s.pose === 'lie') lyingBeds.add(c.bed);
     placeUnit(c.id, s, { img:c.img, npc:true, possessed, sleep: night, seen, label: npcLabel(c) + (possessed ? ' · ???' : ''), check:false });
   });
   // humans
   ppl.forEach(p => {
-    const pr = p.presence; const b = pr.bed;
+    const pr = p.presence; const slot = pr.bed | 0;
     const mine = p.isMe;
-    const s = dayPose(k, b, p.peer, v, b, { act: pr.act || 'bed', steps: (k === 'rehab') ? (pr.steps || 0) : null, lazy: k === 'wake' && !(pr.done === v.key) });
-    if (s.pose === 'lie') lyingBeds.add(b);
+    let s = dayPose(k, MY_BED, p.peer, v, slot, { act: pr.act || 'bed', steps: (k === 'rehab') ? (pr.steps || 0) : null, lazy: k === 'wake' && !(pr.done === v.key) });
+    if (!mine && s.fromBed) s = chairSpot(slot, s.pose);
+    if (mine && s.pose === 'lie') lyingBeds.add(MY_BED);
     if (mine && S.bubbles.me == null) {}
     S.seen[p.peer] = S.seen[p.peer] || {};
     if (pr.emoteAt && pr.emoteAt !== S.seen[p.peer].emoteAt && pr.emote) S.bubbles[p.peer] = { t: String(pr.emote).slice(0,8), until: now + 3200 };
@@ -761,33 +765,33 @@ function render(){
   // nurse
   {
     let s;
-    if (night) s = ev && ev.type === 'window' ? { x:50, y:93, rot:0, pose:'stand' } : { x: 50, y: 20 + ((Math.floor(now/2500)*9) % 62), rot: 0, pose:'stand' };
-    else if (k === 'vitals' || k === 'meds') { const b = [0,1,2,3,4,5,6,7,9,10,11,12,13,14,15][Math.floor(now/3500) % 15]; s = bedSpot(b, 'stand'); s.x = bedL(b) ? 44 : 56; }
+    if (night) s = { x: 50, y: 20 + ((Math.floor(now/2500)*9) % 62), rot: 0, pose:'stand' };
+    else if (k === 'vitals' || k === 'meds') { const b = Math.floor(now/3500) % 10; s = bedSpot(b, 'stand'); s.x = bedL(b) ? 44 : 56; }
     else s = { x: 50, y: 88, rot: 0, pose:'stand' };
     placeUnit(NURSE.id, s, { nurse:true, seen, label: '간호장교 유정연' });
   }
+  // officer (소위 오석진) — 낮에만 병실을 둘러본다
+  if (!night) placeUnit(OFFICER.id, k === 'rounds' ? { x:50, y:24, rot:0, pose:'stand' } : { x:50, y:12, rot:180, pose:'stand' }, { nurse:true, seen, label:'소위 오석진' });
   // doctor during rounds
-  if (k === 'rounds') { const b = Math.floor(now/4000) % 16; const s = bedSpot(b === 8 ? 9 : b, 'stand'); s.x = bedL(b) ? 44 : 56; placeUnit('doc', s, { doc:true, seen, label:'군의관' }); }
-  // long-term patient
-  if (night && ev && ev.type === 'window') { const e = EV.window; placeUnit(PATIENT.id, { x:e.x, y:e.y, rot:0, pose:'stand' }, { ghost:true, possessed:true, seen, label: clues.chart ? '유재훈?' : '장기 입원 환자' }); }
+  if (k === 'rounds') { const b = Math.floor(now/4000) % 10; const s = bedSpot(b, 'stand'); s.x = bedL(b) ? 44 : 56; placeUnit('doc', s, { doc:true, seen, label:'군의관' }); }
   for (const [id, el] of unitEls) if (!seen.has(id)) { el.remove(); unitEls.delete(id); }
   // bed visuals
   bedEls.forEach((el,b) => {
-    el.querySelector('.sh').className = 'sh ' + (lyingBeds.has(b) || (b === 8 && !(ev && ev.type === 'window')) ? 'open' : 'fold');
-    el.querySelector('.nm').textContent = (b === 8 || occupant[b]) ? '' : '빈 침대';
-    el.style.opacity = occupant[b] || b === 8 ? 1 : .8;
+    el.querySelector('.sh').className = 'sh ' + (lyingBeds.has(b) ? 'open' : 'fold');
+    el.querySelector('.nm').textContent = occupant[b] ? '' : '빈 침대';
+    el.style.opacity = occupant[b] ? 1 : .8;
   });
   // solo
   const solo = $('solo'); solo.hidden = !(S.entered && ppl.length <= 1);
-  solo.textContent = S.room ? '입원 동기는 아직 없어요 · 들어오면 왼쪽 빈 침대에 보여요' : '혼자 보는 화면 · 신병즈와만 지내요';
+  solo.textContent = S.room ? '입원 동기는 아직 없어요 · 들어오면 병실 복도에 보여요' : '혼자 보는 화면 · 신병즈와만 지내요';
   // task
-  const sig = JSON.stringify([v.key, ev && ev.key, ev && ev.left, S.entered, S.done[v.key], S.ate[v.key], S.steps, S.wobble, S.act, S.roundsAns, S.thermo.val, pres.saw, ppl.map(p => [p.peer, p.presence.saw]), v.left, !!clues.chart]);
+  const sig = JSON.stringify([v.key, ev && ev.key, ev && ev.left, S.entered, S.done[v.key], S.ate[v.key], S.steps, S.wobble, S.act, S.roundsAns, S.thermo.val, pres.saw, ppl.map(p => [p.peer, p.presence.saw]), v.left]);
   if (sig !== lastTaskSig && !S.thermo.t0) { lastTaskSig = sig; $('task').innerHTML = taskHTML(v, ev); $('task').classList.toggle('alert', cardIsAlert(v, ev)); buildDock(); bindThermo(); }
   const ns = JSON.stringify(Object.keys(clues));
   if (ns !== lastNotes) { lastNotes = ns; renderNotes(); }
 }
 function npcAct(c, v){
-  if (v.p.k !== 'free') return 'bed';
+  if (v.p.k !== 'free' || c.id === 'jh') return 'bed';
   const h = hash(c.id + Math.floor(Date.now()/600000));
   return ['bed','nap','tv','tv','lounge'][h % 5];
 }
@@ -837,7 +841,7 @@ function buildDock(){
   const bb = document.createElement('b'); bb.textContent = h ? h.textContent : ''; title.appendChild(bb);
   if (t.querySelector('#thv')) { const sp = document.createElement('span'); sp.className = 'thv mono'; sp.textContent = ' · ' + (S.thermo.val ? S.thermo.val + '℃' : '--.-℃'); title.appendChild(sp); }
   else if (ok) title.append(' · ' + ok.textContent);
-  else if (view().p.k === 'free' && S.entered) title.append(' · 병실의 TV·간호사실·내 침대를 눌러도 이동해요');
+  else if (view().p.k === 'free' && S.entered) title.append(' · 위·아래 문과 내 침대를 눌러도 이동해요');
   $('dock').classList.toggle('alert', t.classList.contains('alert'));
 }
 function tapAct(el, a){
@@ -878,7 +882,7 @@ document.addEventListener('click', e => {
   else if (a === 'eat') { S.ate[v.key] = (S.ate[v.key]||0) + 1; if (S.ate[v.key] >= 2) finish(v); else render(); }
   else if (a === 'ans') {
     S.roundsAns = t.dataset.a;
-    if (S.roundsAns === 'night') addClue('rounds', '군의관이 커튼 쳐진 침대 얘기를 피했다. "그 환자는 내 담당이 아니야."');
+    if (S.roundsAns === 'night') addClue('rounds', '군의관이 신규 환자 유재훈 얘기를 피했다. "그 환자는 내 담당이 아니야."');
     finish(v);
   }
   else if (a === 'foot') {
@@ -891,24 +895,17 @@ document.addEventListener('click', e => {
   }
   else if (a === 'act') {
     S.act = t.dataset.v;
-    if (S.act === 'peek') addClue('chart', "장기 입원 환자 차트: 입원일 칸이 지워져 있고, 소속 부대에 '신화'라고만 적혀 있다. 환자명은 유재훈.");
+    if (S.act === 'peek') addClue('chart', '유재훈 환자 차트: 모든 것이 비밀이다.');
     push({ act: S.act });
   }
   else if (a === 'witness') {
     const ev = activeEvent(v); if (!ev) return;
-    const txt = clueText(ev.type, ev.who, ev.t);
-    if (!clues[ev.type]) { clues[ev.type] = { t: txt, at: Date.now(), key: ev.key }; store.set('gh.clues', JSON.stringify(clues)); }
+    addClue(ev.type, clueText(ev.type, ev.t), ev.key);
     S.done[ev.key] = true;
     if (!ev.key.startsWith('preview')) push({ saw: ev.key }); else render();
   }
   else if (a === 'toss') push({ emote:'(자는 척)', emoteAt: Date.now() });
 });
-$('curtain').addEventListener('click', () => {
-  const v = view();
-  if (v.p.k === 'free' && S.entered) { S.act = 'peek'; addClue('chart', "장기 입원 환자 차트: 입원일 칸이 지워져 있고, 소속 부대에 '신화'라고만 적혀 있다. 환자명은 유재훈."); push({ act:'peek' }); }
-  else { S.bubbles[NURSE.id] = { t: v.p.k === 'night' ? '병실 밖으로 나오지 마세요' : '그 침대는 면회 사절이에요', until: Date.now() + 3200 }; render(); }
-});
-
 /* ---------- 병실 배정 ---------- */
 function hashWard(){ const m = /^#ward-(\d{1,2})$/.exec(location.hash); return m ? Math.max(1, Number(m[1])) : null; }
 function othersIn(w){ return S.room ? S.room.peers().filter(p => !p.sameTab && p.presence && p.presence.ward === w && typeof p.presence.bed === 'number') : []; }
