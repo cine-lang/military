@@ -195,6 +195,11 @@ textarea{width:100%;min-height:76px;margin-top:4px;background:#0f1617;color:var(
 .thermo{touch-action:none;-webkit-touch-callout:none}
 .tap{cursor:pointer}
 @media (max-width:760px){
+  .wl{display:none}
+  .solo{display:none}
+  .scene.fit{aspect-ratio:auto}
+  .gate .gtitle{display:none}
+  .gate .poster{max-height:38vh}
   .wardbtn{font-size:11.5px}
   .wardbtn .caret{font-size:10.5px}
   body{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
@@ -269,7 +274,7 @@ window.SINBYEONG_MQTT = { prefix: 'cinelang/sinbyeong-movie/v1', urls: ['wss://b
   <header class="bar">
     <div class="logo"><i></i><span>신병 더 무비</span> <small>국군양천병원 31병동</small></div>
     <div class="chips">
-      <button class="chip wardbtn" id="wardBtn" type="button" aria-haspopup="dialog"><span class="live" id="liveDot"></span><b id="wardName">병실 배정 전</b> · 입원 동기 <span id="headcount">0/6</span> <span class="caret">병실 이동</span></button>
+      <button class="chip wardbtn" id="wardBtn" type="button" aria-haspopup="dialog"><span class="live" id="liveDot"></span><b id="wardName">병실 배정 전</b><span class="wl"> · 입원 동기</span> <span id="headcount">0/6</span> <span class="caret"><span class="wl">병실 </span>이동</span></button>
       <span class="chip"><span class="clock" id="clock">--:--</span> <span class="small">KST</span></span>
       <span class="chip" id="dayChip" title="퇴원일 12월 30일 · 신병 더 무비 개봉일">퇴원 D-</span>
     </div>
@@ -731,7 +736,7 @@ function render(){
   const d = n.d; $('clock').textContent = String(d.getUTCHours()).padStart(2,'0') + ':' + String(d.getUTCMinutes()).padStart(2,'0');
   const dd = Math.round((Date.parse(DISCHARGE) - Date.parse(ymd(d))) / 864e5);
   $('dayChip').textContent = dd > 0 ? `퇴원 D-${dd}` : dd === 0 ? '오늘 퇴원 · 신병 더 무비 개봉' : '퇴원 완료';
-  $('wardName').textContent = S.ward ? `31병동 ${S.ward}호실` : '병실 배정 전';
+  $('wardName').innerHTML = S.ward ? `<span class="wl">31병동 </span>${Number(S.ward)}호실` : '병실 배정 전';
   $('headcount').textContent = `${ppl.length}/${HUMAN_MAX}`;
   $('liveDot').className = 'live' + (S.room && S.room.connected() ? ' on' : '');
   $('sign').firstChild.nodeValue = '31병동';
@@ -825,6 +830,7 @@ function render(){
   // task
   const sig = JSON.stringify([v.key, ev && ev.key, ev && ev.left, S.entered, S.done[v.key], S.ate[v.key], S.steps, S.wobble, S.act, S.roundsAns, S.thermo.val, pres.saw, ppl.map(p => [p.peer, p.presence.saw]), v.left]);
   if (sig !== lastTaskSig && !S.thermo.t0) { lastTaskSig = sig; $('task').innerHTML = taskHTML(v, ev); $('task').classList.toggle('alert', cardIsAlert(v, ev)); buildDock(); bindThermo(); }
+  fitScene();
   const ns = JSON.stringify(Object.keys(clues));
   if (ns !== lastNotes) { lastNotes = ns; renderNotes(); }
 }
@@ -1226,6 +1232,20 @@ async function connectRealtime(){
   if (S.entered) room.presence({ ...pres }).catch(()=>{});
   render();
 })();
+
+/* ---------- 모바일: 병실이 하단 조작 바에 가리지 않게 화면 높이에 맞춤 ---------- */
+const mq = window.matchMedia('(max-width:760px)');
+function fitScene(){
+  const sc = $('scene');
+  if (!mq.matches) { if (sc.style.height) { sc.style.height = ''; sc.classList.remove('fit'); } return; }
+  const r = sc.getBoundingClientRect();
+  const dock = $('dock').getBoundingClientRect().height;
+  const avail = Math.round(window.innerHeight - (r.top + window.scrollY) - dock - 10);
+  const h = Math.max(300, Math.min(avail, Math.round(r.width * 4 / 3)));
+  if (sc.style.height !== h + 'px') { sc.style.height = h + 'px'; sc.classList.add('fit'); }
+}
+window.addEventListener('resize', fitScene);
+window.addEventListener('orientationchange', () => setTimeout(fitScene, 300));
 
 let lastIdx = nowInfo().idx;
 setInterval(() => {
