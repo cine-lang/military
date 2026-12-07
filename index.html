@@ -70,6 +70,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 @keyframes stat{to{background-position:0 .6cqw}}
 .roof{position:absolute;left:57%;width:8%;top:0;height:8%;background:#8a8f87;border-radius:0 0 .4cqw .4cqw}
 .roof span{position:absolute;inset:0;display:grid;place-items:center;font-size:1.8cqw;color:#f1f4f2;white-space:nowrap;font-weight:700;line-height:1.1;text-align:center}
+.bgm{position:absolute;left:2%;top:1.2%;z-index:9;width:max(34px,7.5cqw);height:max(34px,7.5cqw);border-radius:50%;border:1px solid #9fb3ad;background:#f4f7f5;color:#20302d;font-size:max(15px,3.4cqw);line-height:1;display:grid;place-items:center;padding:0;box-shadow:0 .3cqw 1cqw rgba(0,0,0,.15)}
+.bgm[aria-pressed="false"]{color:#9aa8a3;text-decoration:line-through}
+.night-on .bgm{background:#1a2526;color:#e6efec;border-color:#2c3b3c}
 .door{position:absolute;left:39%;width:22%;height:3.2%;border:0;padding:0;background:#9a8a6e;z-index:2;cursor:pointer}
 .door.top{top:0;border-radius:0 0 .6cqw .6cqw}.door.bottom{bottom:0;border-radius:.6cqw .6cqw 0 0}
 .door span{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:1.8cqw;font-weight:700;color:#5d6965}
@@ -228,6 +231,14 @@ textarea{width:100%;min-height:76px;margin-top:4px;background:#0f1617;color:var(
 .band .bc{grid-row:span 2;width:44px;height:30px;background:repeating-linear-gradient(90deg,#1d2a28 0 2px,transparent 2px 4px,#1d2a28 4px 5px,transparent 5px 8px)}
 .band input{width:100%;background:transparent;border:0;border-bottom:1.5px solid rgba(29,42,40,.35);font:600 18px var(--f-body);color:#1d2a28;padding:0 0 2px}
 .gate .btn{width:100%;padding:13px;font-size:16px}
+.gate{display:flex;overflow-y:auto}
+.gate-inner{margin:auto;display:flex;align-items:center;justify-content:center;gap:36px;width:100%;max-width:920px}
+.poster{display:block;width:min(360px,38vw);height:auto;max-height:86vh;object-fit:contain;border-radius:6px;box-shadow:0 12px 40px rgba(0,0,0,.6);flex:0 0 auto}
+@media (max-width:760px){
+  .gate-inner{flex-direction:column;gap:14px}
+  .poster{width:auto;max-width:70vw;max-height:42vh}
+  .gtitle{font-size:34px}
+}
 .wardbtn{cursor:pointer;color:var(--ink);font:inherit;font-size:13px}
 .wardbtn .caret{margin-left:4px;font-size:11.5px;color:var(--exit);font-weight:700}
 .wardbtn:hover{border-color:var(--exit)}
@@ -269,6 +280,7 @@ window.SINBYEONG_MQTT = { prefix: 'cinelang/sinbyeong-movie/v1', urls: ['wss://b
     <div class="stage">
       <div class="scene" id="scene" aria-label="병실 평면도">
         <div class="winR" aria-hidden="true"></div>
+        <button class="bgm" id="bgmBtn" type="button" aria-pressed="true" aria-label="배경음악 끄기">♪</button>
         <button class="door top" id="doorTop" type="button" aria-label="위쪽 문 · 복도 TV"><span>문 · 복도 TV</span></button>
         <div class="wardsign" id="sign">31병동<small>1호실</small></div>
         <div id="beds"></div>
@@ -321,6 +333,8 @@ window.SINBYEONG_MQTT = { prefix: 'cinelang/sinbyeong-movie/v1', urls: ['wss://b
   </div>
 </div>
 <div class="gate" id="gate">
+  <div class="gate-inner">
+  <img class="poster" src="assets/poster.jpg" alt="신병 더 무비: 군병원에 귀신이 산다 포스터 · 12월 30일 극장 대개봉" width="490" height="692">
   <div class="gbox">
     <div class="gtitle">신병 더 무비<small>군병원에 귀신이 산다</small></div>
     <p class="gsub">훈련 중 사고로 신병즈 단체 입원.<br>훈련 없는 꿀 같은 병가인 줄 알았는데,<br>밤마다 이 병동에선 이상한 일이 벌어진다.</p>
@@ -331,10 +345,12 @@ window.SINBYEONG_MQTT = { prefix: 'cinelang/sinbyeong-movie/v1', urls: ['wss://b
     </form>
     <button class="btn pri" id="enterBtn" type="submit" form="gform">입원 수속하기</button>
     <div class="loading" id="gload">병동 문 여는 중…</div>
+    <div class="small">입원하면 배경음악이 함께 나와요 · 병실 왼쪽 위 ♪ 버튼으로 끌 수 있어요</div>
     <div class="wardpick" id="gateWards" hidden>
       <div class="small">병실 고르기 · 고르지 않으면 빈자리가 있는 병실로 자동 배정돼요</div>
       <div class="wchips" id="gateWardChips"></div>
     </div>
+  </div>
   </div>
 </div>
 
@@ -726,6 +742,7 @@ function render(){
   if (S.preview != null) $('pvtext').textContent = k === 'night' ? '미리보기: 소등 · 오늘 밤 사건 다섯 개가 11초마다 차례로 재생돼요' : `미리보기: ${v.p.n} (${v.p.s}) · 동기들은 실제 시각 일과에 있어요`;
   // scene state
   const night = k === 'night';
+  BGM.setMode(night ? (ev ? 'event' : 'night') : 'day');
   $('scene').classList.toggle('night-on', night);
   $('night').hidden = !night;
   $('night').classList.toggle('flick', !!ev);
@@ -927,6 +944,87 @@ document.addEventListener('click', e => {
   }
   else if (a === 'toss') push({ emote:'(자는 척)', emoteAt: Date.now() });
 });
+/* ---------- 배경음악 (Web Audio로 직접 연주 — 외부 음원 파일 없음) ----------
+ * day: 112bpm 밝은 칩튠풍 루프(C–Am–F–G) · night: 낮은 드론 + 음 나간 오르골 · event: 심장 박동 + 긴장음 */
+const BGM = (() => {
+  let ctx = null, master, dayBus, nightBus, droneGain, droneFilter, nbuf;
+  let on = store.get('gh.bgm') !== 'off', mode = 'day', nextDay = 0, nextNight = 0, dayStep = 0, nightStep = 0;
+  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+  const CH = [[60,64,67],[57,60,64],[53,57,60],[55,59,62]];
+  const MEL = [76,0,79,76, 74,72,74,0, 72,0,76,72, 69,0,71,72, 69,0,72,77, 76,74,72,0, 71,0,74,79, 77,76,74,0];
+  const BOX = [69,70,72,76,77,81,82];
+  const SPB = 60 / 112 / 2;
+  function env(g, t, vol, a, d){ g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + d); }
+  function tone(bus, t, f, d, type, vol, a){ const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); env(g, t, vol, a || 0.005, d); o.connect(g); g.connect(bus); o.start(t); o.stop(t + d + 0.05); }
+  function noise(bus, t, d, vol, type, f0, f1){ const s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = nbuf; fl.type = type; fl.frequency.setValueAtTime(f0, t); if (f1) fl.frequency.exponentialRampToValueAtTime(f1, t + d); env(g, t, vol, f1 ? d * 0.8 : 0.003, d); s.connect(fl); fl.connect(g); g.connect(bus); s.start(t); s.stop(t + d + 0.05); }
+  function thump(bus, t, f0, f1, vol, d){ const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d * 0.7); env(g, t, vol, 0.004, d); o.connect(g); g.connect(bus); o.start(t); o.stop(t + d + 0.05); }
+  function init(){
+    if (ctx) return true;
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
+    try { ctx = new AC(); } catch(e) { return false; }
+    master = ctx.createGain(); master.gain.value = on ? 0.5 : 0; master.connect(ctx.destination);
+    dayBus = ctx.createGain(); dayBus.gain.value = mode === 'day' ? 0.9 : 0; dayBus.connect(master);
+    nightBus = ctx.createGain(); nightBus.gain.value = mode === 'day' ? 0 : 0.9; nightBus.connect(master);
+    const dly = ctx.createDelay(2), fb = ctx.createGain(), lp = ctx.createBiquadFilter();
+    dly.delayTime.value = 0.43; fb.gain.value = 0.45; lp.type = 'lowpass'; lp.frequency.value = 1600;
+    nightBus.connect(dly); dly.connect(lp); lp.connect(fb); fb.connect(dly); lp.connect(master);
+    nbuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const ch = nbuf.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+    droneFilter = ctx.createBiquadFilter(); droneFilter.type = 'lowpass'; droneFilter.frequency.value = 320; droneFilter.Q.value = 6;
+    droneGain = ctx.createGain(); droneGain.gain.value = 0.11; droneFilter.connect(droneGain); droneGain.connect(nightBus);
+    [[mtof(33), 0], [mtof(33) * 1.006, 0], [mtof(40) * 0.997, 0]].forEach(([f]) => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(droneFilter); o.start(); });
+    const lfo = ctx.createOscillator(), lfoG = ctx.createGain(); lfo.frequency.value = 0.07; lfoG.gain.value = 140; lfo.connect(lfoG); lfoG.connect(droneFilter.frequency); lfo.start();
+    nextDay = nextNight = ctx.currentTime + 0.1;
+    setInterval(tick, 40);
+    document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else if (on) ctx.resume(); });
+    return true;
+  }
+  function schedDay(t){
+    const s = dayStep % 32, i = s % 8, chd = CH[Math.floor(s / 8)];
+    if (i === 0 || i === 4) { thump(dayBus, t, 150, 48, 0.42, 0.16); tone(dayBus, t, mtof(chd[0] - 24 + (i === 4 ? 7 : 0)), 0.28, 'triangle', 0.22); }
+    if (i === 2 || i === 6) chd.forEach(n => tone(dayBus, t, mtof(n), 0.09, 'square', 0.022));
+    if (i % 2) noise(dayBus, t, 0.03, 0.035, 'highpass', 7000);
+    if (MEL[s]) { tone(dayBus, t, mtof(MEL[s]), 0.22, 'triangle', 0.1); tone(dayBus, t, mtof(MEL[s]), 0.12, 'square', 0.018); }
+  }
+  function schedNight(t){
+    const k = nightStep;
+    if (k % 2 === 0 && Math.random() < 0.55) { const m = BOX[Math.floor(Math.random() * BOX.length)], f = mtof(m) * (1 + (Math.random() - 0.5) * 0.014); tone(nightBus, t, f, 2.6, 'sine', 0.06, 0.004); tone(nightBus, t, f * 2.01, 1.1, 'sine', 0.016, 0.004); }
+    if (k % 24 === 6) noise(nightBus, t, 3.2, 0.05, 'bandpass', 180, 1400);
+    if (mode === 'event' && k % 2 === 0) { thump(nightBus, t, 62, 40, 0.5, 0.22); thump(nightBus, t + 0.24, 58, 38, 0.32, 0.2); }
+  }
+  function tick(){
+    if (!ctx || !on || ctx.state !== 'running') return;
+    const now = ctx.currentTime;
+    if (nextDay < now) nextDay = now + 0.05; if (nextNight < now) nextNight = now + 0.05;
+    while (nextDay < now + 0.15) { if (mode === 'day' || dayBus.gain.value > 0.02) schedDay(nextDay); nextDay += SPB; dayStep++; }
+    while (nextNight < now + 0.15) { if (mode !== 'day' || nightBus.gain.value > 0.02) schedNight(nextNight); nextNight += 0.45; nightStep++; }
+  }
+  function stinger(){
+    const t = ctx.currentTime + 0.02;
+    thump(nightBus, t, 70, 28, 0.7, 1.6);
+    [57, 58, 64].forEach(n => tone(nightBus, t, mtof(n), 2.2, 'sawtooth', 0.025, 0.4));
+  }
+  function setMode(m){
+    if (m === mode) return;
+    const prev = mode; mode = m;
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    dayBus.gain.setTargetAtTime(m === 'day' ? 0.9 : 0, t, 0.8);
+    nightBus.gain.setTargetAtTime(m === 'day' ? 0 : 0.9, t, 0.8);
+    droneFilter.frequency.setTargetAtTime(m === 'event' ? 900 : 320, t, 1.2);
+    if (m === 'event' && prev !== 'event' && on) stinger();
+  }
+  function setOn(v){
+    on = v; store.set('gh.bgm', v ? 'on' : 'off');
+    if (v) { init(); if (ctx) { ctx.resume(); master.gain.setTargetAtTime(0.5, ctx.currentTime, 0.2); } }
+    else if (ctx) master.gain.setTargetAtTime(0, ctx.currentTime, 0.15);
+    const b = $('bgmBtn'); b.setAttribute('aria-pressed', String(v)); b.setAttribute('aria-label', v ? '배경음악 끄기' : '배경음악 켜기');
+  }
+  return { start(){ if (on && init()) ctx.resume(); }, setMode, toggle(){ setOn(!on); }, isOn: () => on, sync(){ setOn(on); } };
+})();
+$('bgmBtn').addEventListener('click', () => BGM.toggle());
+BGM.sync = BGM.sync || (() => {});
+(() => { const b = $('bgmBtn'); const v = BGM.isOn(); b.setAttribute('aria-pressed', String(v)); b.setAttribute('aria-label', v ? '배경음악 끄기' : '배경음악 켜기'); })();
+
 /* ---------- 병실 배정 ---------- */
 function hashWard(){ const m = /^#ward-(\d{1,4})$/.exec(location.hash); return m ? Math.max(1, Number(m[1])) : null; }
 function othersIn(w){ return S.room ? S.room.peers().filter(p => !p.sameTab && p.presence && p.presence.ward === w && typeof p.presence.bed === 'number') : []; }
@@ -992,6 +1090,7 @@ setTimeout(() => roomResolve(), 4000);
 $('gform').addEventListener('submit', async e => {
   e.preventDefault();
   const nm = cleanName($('nameIn').value.trim()); S.name = nm; store.set('gh.name', nm);
+  BGM.start();
   $('enterBtn').disabled = true; $('enterBtn').textContent = '병실 배정 중…';
   await roomReady;
   if (S.room) await new Promise(r => setTimeout(r, 1200));
