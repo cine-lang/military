@@ -960,6 +960,23 @@ const BGM = (() => {
   const MEL = [76,0,79,76, 74,72,74,0, 72,0,76,72, 69,0,71,72, 69,0,72,77, 76,74,72,0, 71,0,74,79, 77,76,74,0];
   const BOX = [69,70,72,76,77,81,82];
   const SPB = 60 / 112 / 2;
+  const SILENT = 'data:audio/wav;base64,UklGRoQJAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YWAJAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIA=';
+  let keepEl = null;
+  // iOS: 무음 스위치가 켜져 있어도 들리도록, 사용자가 누르는 순간 무음 오디오를 함께 재생해 '재생' 모드로 전환
+  function keepAlive(){
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch(e){}
+    try {
+      if (!keepEl) { keepEl = new Audio(SILENT); keepEl.loop = true; keepEl.preload = 'auto'; keepEl.setAttribute('playsinline', ''); keepEl.setAttribute('webkit-playsinline', ''); }
+      const pr = keepEl.play(); if (pr && pr.catch) pr.catch(() => {});
+    } catch(e){}
+  }
+  function unlock(){
+    if (!on || !init()) return;
+    keepAlive();
+    if (ctx.state !== 'running') { try { const pr = ctx.resume(); if (pr && pr.catch) pr.catch(() => {}); } catch(e){} }
+    // 일부 iOS는 첫 소리를 사용자 동작 안에서 내야 열린다: 아주 짧은 무음 한 번
+    try { const b = ctx.createBuffer(1, 1, 22050), src = ctx.createBufferSource(); src.buffer = b; src.connect(ctx.destination); src.start(0); } catch(e){}
+  }
   function env(g, t, vol, a, d){ g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + d); }
   function tone(bus, t, f, d, type, vol, a){ const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); env(g, t, vol, a || 0.005, d); o.connect(g); g.connect(bus); o.start(t); o.stop(t + d + 0.05); }
   function noise(bus, t, d, vol, type, f0, f1){ const s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = nbuf; fl.type = type; fl.frequency.setValueAtTime(f0, t); if (f1) fl.frequency.exponentialRampToValueAtTime(f1, t + d); env(g, t, vol, f1 ? d * 0.8 : 0.003, d); s.connect(fl); fl.connect(g); g.connect(bus); s.start(t); s.stop(t + d + 0.05); }
@@ -981,7 +998,7 @@ const BGM = (() => {
     const lfo = ctx.createOscillator(), lfoG = ctx.createGain(); lfo.frequency.value = 0.07; lfoG.gain.value = 140; lfo.connect(lfoG); lfoG.connect(droneFilter.frequency); lfo.start();
     nextDay = nextNight = ctx.currentTime + 0.1;
     setInterval(tick, 40);
-    document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else if (on) ctx.resume(); });
+    document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) { ctx.suspend(); if (keepEl) keepEl.pause(); } else if (on) { ctx.resume().catch(() => {}); } });
     return true;
   }
   function schedDay(t){
@@ -1021,13 +1038,18 @@ const BGM = (() => {
   }
   function setOn(v){
     on = v; store.set('gh.bgm', v ? 'on' : 'off');
-    if (v) { init(); if (ctx) { ctx.resume(); master.gain.setTargetAtTime(0.5, ctx.currentTime, 0.2); } }
-    else if (ctx) master.gain.setTargetAtTime(0, ctx.currentTime, 0.15);
+    if (v) { unlock(); if (ctx) master.gain.setTargetAtTime(0.5, ctx.currentTime, 0.2); }
+    else { if (ctx) master.gain.setTargetAtTime(0, ctx.currentTime, 0.15); if (keepEl) keepEl.pause(); }
     const b = $('bgmBtn'); b.setAttribute('aria-pressed', String(v)); b.setAttribute('aria-label', v ? '배경음악 끄기' : '배경음악 켜기');
   }
-  return { start(){ if (on && init()) ctx.resume(); }, setMode, toggle(){ setOn(!on); }, isOn: () => on, sync(){ setOn(on); } };
+  return { start: unlock, unlock, needsUnlock: () => on && (!ctx || ctx.state !== 'running' || (keepEl && keepEl.paused)), setMode, toggle(){ setOn(!on); }, isOn: () => on, sync(){ setOn(on); } };
 })();
 $('bgmBtn').addEventListener('click', () => BGM.toggle());
+// 입원 후 화면을 누를 때마다 오디오가 멈춰 있으면 다시 깨운다 (iOS는 사용자 동작 안에서만 재생을 허락함)
+['touchend', 'pointerup', 'click', 'keydown'].forEach(evn => document.addEventListener(evn, e => {
+  if (!S.entered || (e.target && e.target.closest && e.target.closest('#bgmBtn'))) return;
+  if (BGM.needsUnlock()) BGM.unlock();
+}, { capture: true, passive: true }));
 BGM.sync = BGM.sync || (() => {});
 (() => { const b = $('bgmBtn'); const v = BGM.isOn(); b.setAttribute('aria-pressed', String(v)); b.setAttribute('aria-label', v ? '배경음악 끄기' : '배경음악 켜기'); })();
 
