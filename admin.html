@@ -67,6 +67,10 @@ a{color:var(--accent)}
 code{font-family:var(--f-mono);background:#0d1415;border:1px solid var(--line);border-radius:3px;padding:0 5px;font-size:12.5px}
 .btn{display:inline-block;border:1px solid var(--accent);color:#07321b;background:var(--accent);border-radius:4px;padding:8px 14px;font-weight:700;text-decoration:none}
 .foot{color:var(--dim);font-size:12px}
+.report{width:100%;height:1500px;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#fff;margin:4px 0 12px}
+.report iframe{display:block;width:100%;height:100%;border:0}
+@media (max-width:760px){.report{height:1100px}}
+.row-links{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .login{min-height:100vh;display:grid;place-items:center;padding-block:24px}
 .lbox{width:min(360px,100%);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:24px;display:flex;flex-direction:column;gap:8px}
 .lbox h1{margin-bottom:2px}
@@ -134,8 +138,10 @@ code{font-family:var(--f-mono);background:#0d1415;border:1px solid var(--line);b
   <section class="card" id="gaCard">
     <h2>누적 방문자 · 유입 경로 · 기기 · 지역</h2>
     <div id="gaOn" hidden>
-      <p class="note">Google Analytics 4로 기록하고 있어요. 방문자 수, 유입 경로(인스타그램·카카오톡 등), 기기, 지역, 그리고 아래 이벤트별 횟수를 볼 수 있어요.</p>
-      <p><a class="btn" href="https://analytics.google.com/" target="_blank" rel="noopener">Google Analytics 열기</a></p>
+      <p class="note">Google Analytics 4 기록을 보고서로 보여 줍니다. 왼쪽 메뉴에서 <b>요약·추이</b>, <b>기기·국가·도시</b>, <b>유입 경로·이벤트</b> 페이지로 넘어갈 수 있고, 오른쪽 위에서 기간을 바꿀 수 있어요. 보고서는 비공개라서 접근 권한이 있는 Google 계정으로 로그인한 브라우저에서만 보입니다.</p>
+      <div class="report"><iframe id="gaReport" title="신병 더 무비 방문 통계 보고서" loading="lazy" allowfullscreen sandbox="allow-storage-access-by-user-activation allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe></div>
+      <p class="row-links"><a class="btn" href="https://datastudio.google.com/reporting/34d77b81-095d-49bb-8255-901c0894bdc1" target="_blank" rel="noopener">보고서 크게 열기</a> <a href="https://analytics.google.com/" target="_blank" rel="noopener">Google Analytics 열기</a></p>
+      <p class="note">보고서 대신 "접근 권한 필요"나 로그인 화면이 보이면, 이 브라우저가 보고서를 만든 Google 계정(또는 공유받은 계정)으로 로그인되어 있는지 확인하세요. 다른 담당자에게는 보고서의 공유 버튼에서 이메일을 추가하면 됩니다. 새 데이터는 반나절~하루 늦게 반영될 수 있어요.</p>
       <p class="note">사이트가 보내는 이벤트: <code>admit</code> 입원 · <code>ghost_witness</code> 괴담 목격 · <code>clue_found</code> 단서 발견 · <code>all_clues_found</code> 단서 8개 완성 · <code>free_activity</code> 자유시간 활동 · <code>ward_move</code>/<code>ward_new</code> 병실 이동·새 병실 · <code>bgm_toggle</code> 배경음악 켜고 끄기</p>
     </div>
     <div id="gaOff">
@@ -337,6 +343,8 @@ function boot(){
   if (booted) return; booted = true;
   start(); render(); setInterval(render, 10000);
   window.addEventListener('resize', drawChart);
+  // 보고서는 로그인한 뒤에만 불러옴
+  if (window.SINBYEONG_GA_ID) $('gaReport').src = 'https://datastudio.google.com/embed/reporting/34d77b81-095d-49bb-8255-901c0894bdc1/page/kIV1C';
 }
 let ss = null; try { ss = window.sessionStorage; } catch(e) {}
 const sget = k => { try { return ss && ss.getItem(k); } catch(e) { return null; } };
