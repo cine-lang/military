@@ -67,14 +67,35 @@ a{color:var(--accent)}
 code{font-family:var(--f-mono);background:#0d1415;border:1px solid var(--line);border-radius:3px;padding:0 5px;font-size:12.5px}
 .btn{display:inline-block;border:1px solid var(--accent);color:#07321b;background:var(--accent);border-radius:4px;padding:8px 14px;font-weight:700;text-decoration:none}
 .foot{color:var(--dim);font-size:12px}
+.login{min-height:100vh;display:grid;place-items:center;padding-block:24px}
+.lbox{width:min(360px,100%);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:24px;display:flex;flex-direction:column;gap:8px}
+.lbox h1{margin-bottom:2px}
+.lbox label{font-size:12.5px;color:var(--mute);margin-top:6px}
+.lbox input{background:#0d1415;border:1px solid var(--line);border-radius:4px;color:var(--ink);font:inherit;padding:10px 12px}
+.lbox input:focus-visible,.btn:focus-visible,.linkbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lbox .btn{margin-top:12px;cursor:pointer;font:inherit;font-weight:700}
+.err{color:#f08c7b;font-size:13px;min-height:1.5em;margin:0}
+.linkbtn{background:none;border:0;color:var(--mute);font:inherit;font-size:13px;cursor:pointer;padding:0;text-decoration:underline}
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="login" id="login">
+  <form class="lbox" id="lform" autocomplete="on">
+    <h1>신병 더 무비 관리자</h1>
+    <p class="sub">관리자 계정으로 로그인하세요.</p>
+    <label for="lid">아이디</label>
+    <input id="lid" name="username" autocomplete="username" required>
+    <label for="lpw">비밀번호</label>
+    <input id="lpw" name="password" type="password" autocomplete="current-password" required>
+    <button class="btn" id="lbtn" type="submit">로그인</button>
+    <p class="err" id="lerr" role="alert"></p>
+  </form>
+</div>
+<div class="wrap" id="app" hidden>
   <header>
     <h1>신병 더 무비 관리자</h1>
     <span class="sub">newrecruit.kr 실시간 현황 · 이 페이지를 연 사람은 접속자 수에 포함되지 않습니다</span>
-    <span class="status"><span class="dot" id="dot"></span><span id="conn">연결 중…</span> · <span class="mono" id="clock">--:--</span> KST</span>
+    <span class="status"><span class="dot" id="dot"></span><span id="conn">연결 중…</span> · <span class="mono" id="clock">--:--</span> KST · <button class="linkbtn" id="logout" type="button">로그아웃</button></span>
   </header>
 
   <section class="tiles" aria-label="요약">
@@ -300,10 +321,39 @@ function render(){
   hbars($('sawBars'), EVENTS.map(([k, label]) => [label, saw.get(k)]), 'ghost');
   drawChart();
 }
-start();
-render();
-setInterval(render, 10000);
-window.addEventListener('resize', drawChart);
+/* ---- 로그인 ----
+ * 정적 페이지라 서버 인증이 아니라 브라우저 안에서 확인합니다. 아이디·비밀번호 원문은 페이지에 없고,
+ * PBKDF2(SHA-256, 200,000회)로 만든 값만 비교합니다. 일반 방문자 접근을 막는 용도예요. */
+const AUTH = { salt: 'sinbyeong-admin-v1', iter: 200000, hash: '07a17d3576ee827100b41d3629b4e69e95d31e0329ea59fb4ba73002d820fa4e' };
+async function derive(id, pw){
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(id + ':' + pw), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name:'PBKDF2', hash:'SHA-256', salt: enc.encode(AUTH.salt), iterations: AUTH.iter }, key, 256);
+  return [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+let booted = false;
+function boot(){
+  $('login').hidden = true; $('app').hidden = false;
+  if (booted) return; booted = true;
+  start(); render(); setInterval(render, 10000);
+  window.addEventListener('resize', drawChart);
+}
+let ss = null; try { ss = window.sessionStorage; } catch(e) {}
+const sget = k => { try { return ss && ss.getItem(k); } catch(e) { return null; } };
+const sset = (k, v) => { try { ss && (v == null ? ss.removeItem(k) : ss.setItem(k, v)); } catch(e) {} };
+if (sget('sbadmin.auth') === AUTH.hash.slice(0, 16)) boot();
+else setTimeout(() => $('lid').focus(), 50);
+let tries = 0;
+$('lform').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!window.crypto || !crypto.subtle) { $('lerr').textContent = '이 브라우저에서는 로그인할 수 없어요. https 주소로 접속해 주세요.'; return; }
+  $('lbtn').disabled = true; $('lerr').textContent = '';
+  const h = await derive($('lid').value.trim(), $('lpw').value);
+  $('lbtn').disabled = false;
+  if (h === AUTH.hash) { sset('sbadmin.auth', AUTH.hash.slice(0, 16)); $('lpw').value = ''; boot(); }
+  else { tries++; $('lpw').value = ''; $('lerr').textContent = '아이디 또는 비밀번호가 맞지 않아요.' + (tries >= 3 ? ' 잠시 후 다시 시도해 주세요.' : ''); if (tries >= 3) { $('lbtn').disabled = true; setTimeout(() => { $('lbtn').disabled = false; }, 5000 * tries); } $('lpw').focus(); }
+});
+$('logout').addEventListener('click', () => { sset('sbadmin.auth', null); location.reload(); });
 })();
 </script>
 </body>
