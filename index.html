@@ -265,6 +265,12 @@ textarea{width:100%;min-height:76px;margin-top:4px;background:#0f1617;color:var(
 <script>
 // GitHub Pages용 실시간 연결: 공개 MQTT 중계 서버(계정 불필요, 무료·무보증). 정식 오픈 전 관리형 서비스로 교체 권장.
 window.SINBYEONG_MQTT = { prefix: 'cinelang/sinbyeong-movie/v1', urls: ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'] };
+// Google Analytics 4 측정 ID (예: 'G-ABC123XYZ'). 비워 두면 통계 수집을 하지 않습니다.
+window.SINBYEONG_GA_ID = '';
+(function(){ var id = window.SINBYEONG_GA_ID; if (!id) return;
+  window.dataLayer = window.dataLayer || []; window.gtag = function(){ dataLayer.push(arguments); };
+  gtag('js', new Date()); gtag('config', id);
+  var s = document.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id); document.head.appendChild(s); })();
 </script>
 </head>
 <body>
@@ -491,9 +497,14 @@ const CLUES = [
 const CLUE_KEY = 'gh2.clues';
 let clues = {};
 try { clues = JSON.parse(store.get(CLUE_KEY) || '{}') || {}; } catch(e) { clues = {}; }
+// 통계 이벤트: GA 측정 ID가 있을 때만 전송 (관리자 페이지·GA 대시보드에서 확인)
+function track(name, params){ try { if (window.gtag && window.SINBYEONG_GA_ID) window.gtag('event', name, params || {}); } catch(e){} }
 function addClue(id, text, key){
   if (clues[id]) return false;
   clues[id] = { t:text, at: Date.now(), key }; store.set(CLUE_KEY, JSON.stringify(clues));
+  const n = Object.keys(clues).length;
+  track('clue_found', { clue_id: id, clue_count: n });
+  if (n >= CLUES.length) track('all_clues_found', {});
   return true;
 }
 function clueText(type, t){
@@ -939,12 +950,14 @@ document.addEventListener('click', e => {
   }
   else if (a === 'act') {
     S.act = t.dataset.v;
+    track('free_activity', { activity: S.act });
     if (S.act === 'peek') addClue('chart', '유재훈 환자 차트: 모든 것이 비밀이다.');
     push({ act: S.act });
   }
   else if (a === 'witness') {
     const ev = activeEvent(v); if (!ev) return;
     addClue(ev.type, clueText(ev.type, ev.t), ev.key);
+    track('ghost_witness', { event_type: ev.type, preview: ev.key.startsWith('preview') });
     S.done[ev.key] = true;
     if (!ev.key.startsWith('preview')) push({ saw: ev.key }); else render();
   }
@@ -1044,7 +1057,7 @@ const BGM = (() => {
   }
   return { start: unlock, unlock, needsUnlock: () => on && (!ctx || ctx.state !== 'running' || (keepEl && keepEl.paused)), setMode, toggle(){ setOn(!on); }, isOn: () => on, sync(){ setOn(on); } };
 })();
-$('bgmBtn').addEventListener('click', () => BGM.toggle());
+$('bgmBtn').addEventListener('click', () => { BGM.toggle(); track('bgm_toggle', { on: BGM.isOn() }); });
 // 입원 후 화면을 누를 때마다 오디오가 멈춰 있으면 다시 깨운다 (iOS는 사용자 동작 안에서만 재생을 허락함)
 ['touchend', 'pointerup', 'click', 'keydown'].forEach(evn => document.addEventListener(evn, e => {
   if (!S.entered || (e.target && e.target.closest && e.target.closest('#bgmBtn'))) return;
@@ -1103,8 +1116,8 @@ $('wardBtn').addEventListener('click', () => { if (!S.entered) return; $('wardSh
 $('closeSheet').addEventListener('click', () => { $('wardSheet').hidden = true; });
 $('wardSheet').addEventListener('click', e => { if (e.target === $('wardSheet')) $('wardSheet').hidden = true; });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') $('wardSheet').hidden = true; });
-$('sheetWardChips').addEventListener('click', e => { const b = e.target.closest('.wchip'); if (!b || b.disabled) return; const w = Number(b.dataset.ward); $('wardSheet').hidden = true; if (w !== S.ward) placeIn(w); });
-$('newWard').addEventListener('click', () => { $('wardSheet').hidden = true; placeIn(firstEmptyWard()); });
+$('sheetWardChips').addEventListener('click', e => { const b = e.target.closest('.wchip'); if (!b || b.disabled) return; const w = Number(b.dataset.ward); $('wardSheet').hidden = true; if (w !== S.ward) { placeIn(w); track('ward_move', { ward: w }); } });
+$('newWard').addEventListener('click', () => { $('wardSheet').hidden = true; placeIn(firstEmptyWard()); track('ward_new', {}); });
 function resolveConflict(){
   if (!S.entered || S.bed == null || !S.room) return;
   const myPeer = (S.room.peers().find(p => p.sameTab) || {}).peer;
@@ -1119,6 +1132,7 @@ $('gform').addEventListener('submit', async e => {
   e.preventDefault();
   const nm = cleanName($('nameIn').value.trim()); S.name = nm; store.set('gh.name', nm);
   BGM.start();
+  track('admit', { picked_ward: !!S.pickWard, from_link: !!hashWard() });
   $('enterBtn').disabled = true; $('enterBtn').textContent = '병실 배정 중…';
   await roomReady;
   if (S.room) await new Promise(r => setTimeout(r, 1200));
