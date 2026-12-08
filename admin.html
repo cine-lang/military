@@ -8,11 +8,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
 <style>
-/* Layout: 관리자 대시보드 — 요약 숫자 → 접속자 추이 → 병실별 현황 → 활동 → 기록형 통계(GA). 사이트와 같은 병원 야간 크롬 단일 룩. */
+/* Layout: 접속 현황 대시보드 — 기간 버튼 → 요약 5칸 → 병실별 지금 인원 → 유입·기기·지역·이벤트 → 시간대·요일·48시간 → 일별 표 → GA 상세. 사이트와 같은 병원 야간 룩. */
 :root{
-  --bg:#121a1b; --panel:#1a2526; --line:#2c3b3c; --grid:#243233;
+  --bg:#121a1b; --panel:#1a2526; --line:#2c3b3c; --grid:#243233; --cell:#1f2c2d;
   --ink:#e6efec; --mute:#9fb2ad; --dim:#64787a;
-  --accent:#35d07f; --accent-soft:rgba(53,208,127,.16); --warn:#e9c46a; --ghost:#e0533f;
+  --accent:#35d07f; --accent-soft:rgba(53,208,127,.16); --hot:#e9c46a; --ghost:#e0533f;
   --f-disp:"Black Han Sans","IBM Plex Sans KR",sans-serif;
   --f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
   --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
@@ -22,64 +22,94 @@
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.5;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-.wrap{max-width:1100px;margin:0 auto;padding-block:18px 40px;display:flex;flex-direction:column;gap:16px}
-header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px}
+.wrap{max-width:1100px;margin:0 auto;padding-block:18px 40px;display:flex;flex-direction:column;gap:14px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
 h1{font-family:var(--f-disp);font-weight:400;font-size:26px;margin:0;line-height:1.1}
-.sub{color:var(--mute);font-size:13px}
-.status{margin-left:auto;font-size:13px;color:var(--mute);display:flex;align-items:center;gap:8px}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--dim)}
-.dot.on{background:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.hright{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:3px;gap:2px}
+.seg button{background:none;border:0;color:var(--mute);font:inherit;font-weight:700;font-size:13px;padding:6px 12px;border-radius:6px;cursor:pointer;min-height:32px}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#07321b}
+.seg button:focus-visible,.linkbtn:focus-visible,.btn:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.stamp{color:var(--mute);font-size:12.5px}
 .mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
-.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-@media (max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.tile{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px;min-width:0}
-.tile .k{font-size:12px;color:var(--mute);letter-spacing:.04em}
-.tile .v{font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:32px;font-weight:600;line-height:1.15;margin-top:4px}
-.tile .h{font-size:12px;color:var(--dim)}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px;min-width:0}
-.card h2{font-size:15px;margin:0 0 4px;font-weight:700}
-.card .note{color:var(--mute);font-size:12.5px;margin:0 0 12px;max-width:70ch}
-.two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+@media (max-width:980px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:620px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;min-width:0}
+.tile .k{font-size:12.5px;color:var(--mute)}
+.tile .v{font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:30px;font-weight:600;line-height:1.15;margin-top:4px}
+.tile .v.live{color:var(--accent)}
+.tile .h{font-size:12px;color:var(--mute);margin-top:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0}
+.card h2{font-size:14.5px;margin:0 0 12px;font-weight:700;color:var(--mute)}
+.card h2 b{color:var(--ink)}
+.note{color:var(--mute);font-size:12.5px;margin:10px 0 0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
 @media (max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
-.chart{position:relative;width:100%;height:180px}
-.chart svg{display:block;width:100%;height:100%;overflow:visible}
-.tip{position:absolute;pointer-events:none;background:#0d1415;border:1px solid var(--line);border-radius:4px;padding:5px 8px;font-size:12px;white-space:nowrap;transform:translate(-50%,-110%)}
-.empty{color:var(--dim);font-size:13px;padding:14px 0}
+.empty{color:var(--dim);font-size:13px;padding:6px 0}
+/* 가로 막대 목록 */
+.rows{display:flex;flex-direction:column;gap:7px}
+.row{display:grid;grid-template-columns:minmax(0,9.5em) minmax(40px,1fr) auto;align-items:center;gap:10px;font-size:13px}
+.row .l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .tr{height:9px;background:var(--grid);border-radius:5px;overflow:hidden}
+.row .tr i{display:block;height:100%;background:var(--accent);border-radius:0 4px 4px 0;min-width:2px}
+.row .n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;color:var(--ink);font-size:12.5px}
+.row .n small{color:var(--mute);font-size:12px}
+.row.ghost .tr i{background:var(--ghost)}
+/* 병실별 */
+.wards{display:flex;flex-direction:column;gap:7px}
+.ward{display:grid;grid-template-columns:4.5em minmax(40px,1fr) 3.5em;gap:10px;align-items:center;font-size:13px}
+.ward a{color:var(--ink);text-decoration:none}
+.ward a:hover{text-decoration:underline}
+.ward .tr{height:9px;background:var(--grid);border-radius:5px;overflow:hidden}
+.ward .tr i{display:block;height:100%;background:var(--accent);border-radius:0 4px 4px 0}
+.ward.full .tr i{background:var(--hot)}
+.ward .n{font-family:var(--f-mono);text-align:right;font-size:12.5px}
+.ward .who{grid-column:2 / 4;color:var(--dim);font-size:12px;margin-top:-4px}
+/* 세로 막대 차트 */
+.vbars{position:relative;display:flex;align-items:flex-end;gap:3px;height:140px}
+.vbars .b{flex:1 1 0;min-width:0;height:100%;display:flex;align-items:flex-end;cursor:default}
+.vbars .b i{display:block;width:100%;background:var(--accent);border-radius:3px 3px 0 0;min-height:0}
+.vbars .b.top i{background:var(--hot)}
+.vbars .b.zero i{background:var(--grid);height:2px!important}
+.vbars .b:hover i{filter:brightness(1.25)}
+.axis{display:flex;justify-content:space-between;color:var(--dim);font-size:11.5px;margin-top:6px;font-family:var(--f-mono)}
+.tip{position:fixed;pointer-events:none;background:#0d1415;border:1px solid var(--line);border-radius:5px;padding:5px 9px;font-size:12px;white-space:nowrap;z-index:10;transform:translate(-50%,calc(-100% - 10px))}
+/* 히트맵 */
+.heat{display:grid;grid-template-columns:2em repeat(24,minmax(0,1fr));gap:3px;font-size:11.5px}
+.heat .hl{color:var(--dim);font-family:var(--f-mono);text-align:left}
+.heat .dl{color:var(--mute);display:flex;align-items:center}
+.heat .c{aspect-ratio:1.4;border-radius:3px;background:var(--cell)}
+@media (max-width:620px){.heat{gap:2px}.heat .c{aspect-ratio:1}}
+.legend{display:flex;align-items:center;gap:6px;color:var(--dim);font-size:11.5px;margin-top:10px}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:2px}
+/* 표 */
 .tbl-wrap{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:right}
+th:first-child,td:first-child{text-align:left}
+th:last-child,td:last-child{text-align:right}
 th{color:var(--mute);font-weight:500;font-size:12px}
-td.names{white-space:normal;color:var(--mute);min-width:180px}
-.occ{display:flex;align-items:center;gap:8px}
-.occ .bar{width:90px;height:8px;background:var(--grid);border-radius:4px;overflow:hidden}
-.occ .bar i{display:block;height:100%;background:var(--accent);border-radius:4px}
-.pill{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
-.pill.full{border-color:rgba(233,196,106,.6);color:var(--warn)}
+td{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+td.txt{font-family:var(--f-body);color:var(--mute);white-space:normal;min-width:180px}
 a{color:var(--accent)}
-.hbars{display:flex;flex-direction:column;gap:8px}
-.hb{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 3em;align-items:center;gap:10px;font-size:13px}
-.hb .track{height:10px;background:var(--grid);border-radius:5px;overflow:hidden}
-.hb .track i{display:block;height:100%;background:var(--accent);border-radius:0 5px 5px 0}
-.hb .n{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
-.hb.ghost .track i{background:var(--ghost)}
-.steps{margin:0;padding-left:20px;color:var(--mute);font-size:13px;display:flex;flex-direction:column;gap:6px}
-.steps b{color:var(--ink)}
-code{font-family:var(--f-mono);background:#0d1415;border:1px solid var(--line);border-radius:3px;padding:0 5px;font-size:12.5px}
-.btn{display:inline-block;border:1px solid var(--accent);color:#07321b;background:var(--accent);border-radius:4px;padding:8px 14px;font-weight:700;text-decoration:none}
-.foot{color:var(--dim);font-size:12px}
-.report{width:100%;height:1500px;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#fff;margin:4px 0 12px}
+.btn{display:inline-block;border:1px solid var(--accent);color:#07321b;background:var(--accent);border-radius:6px;padding:8px 14px;font-weight:700;text-decoration:none}
+.linkbtn{background:none;border:0;color:var(--mute);font:inherit;font-size:12.5px;cursor:pointer;padding:0;text-decoration:underline}
+.err{color:#f08c7b;font-size:13px;margin:0}
+.banner{background:#2a2216;border:1px solid rgba(233,196,106,.45);color:var(--hot);border-radius:8px;padding:10px 14px;font-size:13px}
+details.card summary{cursor:pointer;font-weight:700;color:var(--mute);font-size:14.5px}
+.report{width:100%;height:1500px;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#fff;margin:12px 0}
 .report iframe{display:block;width:100%;height:100%;border:0}
 @media (max-width:760px){.report{height:1100px}}
-.row-links{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.foot{color:var(--dim);font-size:12px}
 .login{min-height:100vh;display:grid;place-items:center;padding-block:24px}
 .lbox{width:min(360px,100%);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:24px;display:flex;flex-direction:column;gap:8px}
 .lbox h1{margin-bottom:2px}
+.lbox .sub{color:var(--mute);font-size:13px;margin:0}
 .lbox label{font-size:12.5px;color:var(--mute);margin-top:6px}
 .lbox input{background:#0d1415;border:1px solid var(--line);border-radius:4px;color:var(--ink);font:inherit;padding:10px 12px}
-.lbox input:focus-visible,.btn:focus-visible,.linkbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lbox input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .lbox .btn{margin-top:12px;cursor:pointer;font:inherit;font-weight:700}
-.err{color:#f08c7b;font-size:13px;min-height:1.5em;margin:0}
-.linkbtn{background:none;border:0;color:var(--mute);font:inherit;font-size:13px;cursor:pointer;padding:0;text-decoration:underline}
 </style>
 </head>
 <body>
@@ -95,73 +125,111 @@ code{font-family:var(--f-mono);background:#0d1415;border:1px solid var(--line);b
     <p class="err" id="lerr" role="alert"></p>
   </form>
 </div>
+
 <div class="wrap" id="app" hidden>
   <header>
-    <h1>신병 더 무비 관리자</h1>
-    <span class="sub">newrecruit.kr 실시간 현황 · 이 페이지를 연 사람은 접속자 수에 포함되지 않습니다</span>
-    <span class="status"><span class="dot" id="dot"></span><span id="conn">연결 중…</span> · <span class="mono" id="clock">--:--</span> KST · <button class="linkbtn" id="logout" type="button">로그아웃</button></span>
+    <h1>신병 접속 현황</h1>
+    <div class="hright">
+      <div class="seg" role="group" aria-label="기간" id="range">
+        <button type="button" data-d="1" aria-pressed="false">오늘</button>
+        <button type="button" data-d="7" aria-pressed="false">7일</button>
+        <button type="button" data-d="30" aria-pressed="false">30일</button>
+        <button type="button" data-d="9999" aria-pressed="false">전체</button>
+      </div>
+      <span class="stamp"><span id="stamp">불러오는 중…</span> · <button class="linkbtn" id="logout" type="button">로그아웃</button></span>
+    </div>
   </header>
+  <div class="banner" id="banner" hidden></div>
 
   <section class="tiles" aria-label="요약">
-    <div class="tile"><div class="k">지금 접속 중</div><div class="v" id="kNow">–</div><div class="h" id="kNowH">입원한 사람 기준</div></div>
-    <div class="tile"><div class="k">열린 병실</div><div class="v" id="kWards">–</div><div class="h" id="kWardsH">1명 이상 있는 병실</div></div>
-    <div class="tile"><div class="k">꽉 찬 병실</div><div class="v" id="kFull">–</div><div class="h">6명 모두 찬 병실</div></div>
-    <div class="tile"><div class="k">이 페이지를 연 뒤 최고 동시 접속</div><div class="v" id="kPeak">–</div><div class="h" id="kPeakH">–</div></div>
-  </section>
-
-  <section class="card">
-    <h2>동시 접속자 추이</h2>
-    <p class="note">이 관리자 페이지를 열어 둔 동안 1분마다 기록합니다. 기록은 이 브라우저에 최근 24시간까지 남아요. 페이지를 닫아 둔 시간은 비어 있습니다.</p>
-    <div class="chart" id="chart"></div>
+    <div class="tile"><div class="k">지금 접속</div><div class="v live" id="kNow">–</div><div class="h" id="kNowH">–</div></div>
+    <div class="tile"><div class="k" id="kPvK">페이지 방문수</div><div class="v" id="kPv">–</div><div class="h" id="kPvH">–</div></div>
+    <div class="tile"><div class="k" id="kUvK">방문자</div><div class="v" id="kUv">–</div><div class="h" id="kUvH">–</div></div>
+    <div class="tile"><div class="k">누적 방문자</div><div class="v" id="kAll">–</div><div class="h" id="kAllH">–</div></div>
+    <div class="tile"><div class="k">최고 동시 접속</div><div class="v" id="kPeak">–</div><div class="h" id="kPeakH">–</div></div>
   </section>
 
   <div class="two">
     <section class="card">
-      <h2>병실별 현황</h2>
-      <p class="note">병실 번호를 누르면 그 병실로 들어가 볼 수 있어요.</p>
-      <div class="tbl-wrap"><table>
-        <thead><tr><th>병실</th><th>인원</th><th>상태</th><th>접속자 이름</th></tr></thead>
-        <tbody id="wardRows"></tbody>
-      </table></div>
-      <div class="empty" id="wardEmpty">지금 입원한 사람이 없어요.</div>
+      <h2>병실별 지금 인원</h2>
+      <div class="wards" id="wards"></div>
+      <div class="empty" id="wardsEmpty">지금 입원한 사람이 없어요.</div>
+      <p class="note">병실 번호를 누르면 그 병실로 들어가 볼 수 있어요. 한 병실 정원은 6명입니다.</p>
     </section>
     <section class="card">
-      <h2>지금 하고 있는 일</h2>
-      <p class="note" id="periodNote">현재 일과: –</p>
-      <div class="hbars" id="actBars"></div>
-      <h2 style="margin-top:18px">오늘 밤 괴담 목격 (접속 중인 사람 기준)</h2>
-      <p class="note">지금 접속해 있는 사람 중 각 사건을 목격한 사람 수예요. 누적 목격 수는 아래 Google Analytics에서 봅니다.</p>
-      <div class="hbars" id="sawBars"></div>
+      <h2>지금 하고 있는 일 · <span id="periodName">–</span></h2>
+      <div class="rows" id="actRows"></div>
+      <h2 style="margin-top:16px">오늘 밤 괴담 목격 · 지금 접속한 사람 기준</h2>
+      <div class="rows" id="sawRows"></div>
     </section>
   </div>
 
-  <section class="card" id="gaCard">
-    <h2>누적 방문자 · 유입 경로 · 기기 · 지역</h2>
-    <div id="gaOn" hidden>
-      <p class="note">Google Analytics 4 기록을 보고서로 보여 줍니다. 왼쪽 메뉴에서 <b>요약·추이</b>, <b>기기·국가·도시</b>, <b>유입 경로·이벤트</b> 페이지로 넘어갈 수 있고, 오른쪽 위에서 기간을 바꿀 수 있어요. 보고서는 비공개라서 접근 권한이 있는 Google 계정으로 로그인한 브라우저에서만 보입니다.</p>
-      <div class="report"><iframe id="gaReport" title="신병 더 무비 방문 통계 보고서" loading="lazy" allowfullscreen></iframe></div>
-      <p class="row-links"><a class="btn" href="https://datastudio.google.com/reporting/34d77b81-095d-49bb-8255-901c0894bdc1" target="_blank" rel="noopener">보고서 크게 열기</a> <a href="https://analytics.google.com/" target="_blank" rel="noopener">Google Analytics 열기</a></p>
-      <p class="note">보고서 대신 "접근 권한 필요"나 로그인 화면이 보이면, 이 브라우저가 보고서를 만든 Google 계정(또는 공유받은 계정)으로 로그인되어 있는지 확인하세요. 다른 담당자에게는 보고서의 공유 버튼에서 이메일을 추가하면 됩니다. 새 데이터는 반나절~하루 늦게 반영될 수 있어요.</p>
-      <p class="note">사이트가 보내는 이벤트: <code>admit</code> 입원 · <code>ghost_witness</code> 괴담 목격 · <code>clue_found</code> 단서 발견 · <code>all_clues_found</code> 단서 8개 완성 · <code>free_activity</code> 자유시간 활동 · <code>ward_move</code>/<code>ward_new</code> 병실 이동·새 병실 · <code>bgm_toggle</code> 배경음악 켜고 끄기</p>
+  <div class="two">
+    <section class="card">
+      <h2 id="refH">유입 경로</h2>
+      <div class="rows" id="refRows"></div>
+    </section>
+    <div style="display:flex;flex-direction:column;gap:14px;min-width:0">
+      <section class="card">
+        <h2 id="devH">기기</h2>
+        <div class="rows" id="devRows"></div>
+      </section>
+      <section class="card">
+        <h2 id="geoH">지역</h2>
+        <div class="rows" id="geoRows"></div>
+        <p class="note">접속한 IP로 추정한 시·도라 통신사 망은 서울로 잡히는 경우가 많아요. 대략적인 분포로 봐 주세요.</p>
+      </section>
     </div>
-    <div id="gaOff">
-      <p class="note">실시간 현황은 위에서 바로 보이지만, 지나간 기록(일별 방문자, 어디서 들어왔는지, 이벤트 누적 횟수)은 저장소가 필요해요. 사이트에 Google Analytics 4 연결 준비를 해 두었고, 측정 ID만 넣으면 기록이 시작됩니다.</p>
-      <ol class="steps">
-        <li><b>analytics.google.com</b>에서 속성을 만들고 웹 데이터 스트림에 <code>https://newrecruit.kr</code>을 추가합니다.</li>
-        <li>스트림 화면의 <b>측정 ID</b>(<code>G-</code>로 시작)를 복사해 전달합니다.</li>
-        <li>사이트에 ID가 들어가면 이 칸이 GA 바로가기로 바뀝니다.</li>
-      </ol>
-    </div>
+  </div>
+
+  <section class="card">
+    <h2 id="evH">사이트 안 활동</h2>
+    <div class="rows" id="evRows"></div>
   </section>
 
-  <p class="foot">실시간 수치는 사이트가 쓰는 공개 중계 서버에서 읽습니다. 연결이 끊긴 사람은 최대 몇 분 뒤에 빠지므로 약간의 오차가 있을 수 있어요.</p>
+  <section class="card">
+    <h2 id="hourH">동접 많은 시간대</h2>
+    <div class="vbars" id="hourBars"></div>
+    <div class="axis"><span>0시</span><span>6시</span><span>12시</span><span>18시</span><span>23시</span></div>
+    <p class="note" id="hourNote"></p>
+  </section>
+
+  <section class="card">
+    <h2 id="heatH">요일 × 시간</h2>
+    <div class="heat" id="heat"></div>
+    <div class="legend" id="heatLegend"></div>
+  </section>
+
+  <section class="card">
+    <h2>최근 48시간 <span style="font-weight:500">(시간별 최고 동시 접속)</span></h2>
+    <div class="vbars" id="h48Bars"></div>
+    <div class="axis"><span id="h48From">–</span><span id="h48To">–</span></div>
+  </section>
+
+  <section class="card">
+    <h2 id="dayH">일별 (한국 시간)</h2>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>날짜</th><th>페이지 방문</th><th>방문자</th><th>신규</th><th>최고 동시</th><th>주요 유입</th></tr></thead>
+      <tbody id="dayRows"></tbody>
+    </table></div>
+    <div class="empty" id="dayEmpty" hidden>아직 기록이 없어요.</div>
+  </section>
+
+  <details class="card" id="gaBox">
+    <summary>Google 애널리틱스 상세 보고서 (도시·브라우저 등)</summary>
+    <p class="note">Google 계정 권한이 있는 브라우저에서만 보이는 비공개 보고서예요. 하루 정도 늦게 반영됩니다.</p>
+    <div class="report"><iframe id="gaReport" title="신병 더 무비 방문 통계 보고서" loading="lazy" allowfullscreen></iframe></div>
+    <a class="btn" href="https://datastudio.google.com/reporting/34d77b81-095d-49bb-8255-901c0894bdc1" target="_blank" rel="noopener">보고서 크게 열기</a>
+  </details>
+
+  <p class="foot">방문·유입·기기·지역·동시 접속은 사이트가 자체 통계 서버로 보내는 기록이에요 (2026년 12월 8일부터 수집). 동시 접속은 1분마다 오는 접속 신호로 세며, 창을 닫거나 다른 앱으로 넘어가면 빠집니다. 병실 이름·활동·목격은 실시간 중계 서버에서 읽어요.</p>
 </div>
+<div class="tip" id="tip" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
-// 사이트(index.html)와 같은 설정
 window.SINBYEONG_MQTT = { prefix: 'cinelang/sinbyeong-movie/v1', urls: ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'] };
-window.SINBYEONG_GA_ID = 'G-6W8JW4F694';
+window.SINBYEONG_STATS = 'https://newrecruit-stats.cine-0bf.workers.dev';
 </script>
 <script>
 (() => {
@@ -170,32 +238,70 @@ const $ = id => document.getElementById(id);
 const store = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch(e){} } };
 const HUMAN_MAX = 6;
 const ACTS = [['bed','침대에서 뒹굴기'],['nap','낮잠'],['tv','복도 TV'],['lounge','매점·휴게실'],['peek','신규 환자 엿보기']];
-const EVENTS = [['0','23:13 문을 열고 나가는 소리'],['1','00:44 악몽을 꾸는 소리'],['2','02:22 혼잣말 소리'],['3','03:33 헐떡이는 숨소리'],['4','04:44 허겁지겁 먹는 소리']];
+const EVENTS = [['0','23:13 문 여는 소리'],['1','00:44 악몽 꾸는 소리'],['2','02:22 혼잣말 소리'],['3','03:33 헐떡이는 숨소리'],['4','04:44 허겁지겁 먹는 소리']];
+const EV_LABEL = { admit:'입원 (입장)', ghost_witness:'괴담 목격', clue_found:'단서 발견', all_clues_found:'단서 8개 완성', free_activity:'자유시간 활동 선택', ward_move:'병실 이동', ward_new:'새 병실 열기' };
 const SCHED = [['06:00','기상'],['06:30','체온·혈압 측정'],['07:30','아침식사'],['08:30','자유시간'],['09:00','군의관 회진'],['10:00','재활 치료'],['12:00','점심식사'],['13:00','꿀 같은 자유시간'],['17:30','저녁식사'],['18:30','자유시간'],['21:00','투약·점호'],['22:00','소등 · 괴담']];
+const DOW = ['월','화','수','목','금','토','일'];
+const nf = n => Number(n || 0).toLocaleString('ko-KR');
+const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+const kstDate = t => new Date(t + 9*3600e3);
+const pad = n => String(n).padStart(2, '0');
+function clock(t){ const d = kstDate(t), h = d.getUTCHours(); return (h < 12 ? '오전 ' : '오후 ') + pad(h % 12 || 12) + ':' + pad(d.getUTCMinutes()) + ':' + pad(d.getUTCSeconds()); }
+function whenStr(t){ const d = kstDate(t), h = d.getUTCHours(); return (d.getUTCMonth()+1) + '월 ' + d.getUTCDate() + '일 ' + (h < 12 ? '오전 ' : '오후 ') + pad(h % 12 || 12) + ':' + pad(d.getUTCMinutes()); }
+const dayStr = s => { const [y, m, d] = s.split('-').map(Number); return y + '년 ' + m + '월 ' + d + '일'; };
 const toMin = t => { const [h,m] = t.split(':').map(Number); return h*60+m; };
-const kst = () => new Date(Date.now() + 9*3600e3);
 function period(){
-  const d = kst(), m = d.getUTCHours()*60 + d.getUTCMinutes();
+  const d = kstDate(Date.now()), m = d.getUTCHours()*60 + d.getUTCMinutes();
   let cur = SCHED[SCHED.length-1];
   for (const s of SCHED) if (m >= toMin(s[0])) cur = s;
   if (m < 360) cur = SCHED[SCHED.length-1];
   let date = d.toISOString().slice(0,10);
   if (m < 360) date = new Date(d.getTime() - 864e5).toISOString().slice(0,10);
-  return { name: cur[1], free: /자유시간/.test(cur[1]), nightDate: date };
+  return { name: cur[1], nightDate: date };
 }
-if (window.SINBYEONG_GA_ID) { $('gaOn').hidden = false; $('gaOff').hidden = true; }
 
-/* ---- 실시간 구독 (읽기 전용: 이 페이지는 아무것도 올리지 않음) ---- */
-const cfg = window.SINBYEONG_MQTT;
-const base = cfg.prefix.replace(/\/+$/,'') + '/';
+/* ---- 툴팁 ---- */
+const tip = $('tip');
+function bindTip(el, text){
+  el.addEventListener('pointerenter', e => { tip.textContent = text; tip.hidden = false; place(e); });
+  el.addEventListener('pointermove', place);
+  el.addEventListener('pointerleave', () => { tip.hidden = true; });
+  function place(e){ const r = el.getBoundingClientRect(); tip.style.left = Math.min(window.innerWidth - 80, Math.max(80, r.left + r.width / 2)) + 'px'; tip.style.top = r.top + 'px'; }
+}
+
+/* ---- 막대 그리기 ---- */
+function rows(host, items, cls){
+  host.replaceChildren();
+  if (!items.length) { const e = document.createElement('div'); e.className = 'empty'; e.textContent = '아직 기록이 없어요.'; host.appendChild(e); return; }
+  const max = Math.max(1, ...items.map(r => r.n));
+  for (const it of items) {
+    const row = document.createElement('div'); row.className = 'row' + (cls ? ' ' + cls : '');
+    const l = document.createElement('span'); l.className = 'l'; l.textContent = it.label; l.title = it.label;
+    const tr = document.createElement('span'); tr.className = 'tr'; const i = document.createElement('i'); i.style.width = (it.n / max * 100) + '%'; tr.appendChild(i);
+    const n = document.createElement('span'); n.className = 'n'; n.textContent = it.text != null ? it.text : nf(it.n);
+    row.append(l, tr, n); host.appendChild(row);
+  }
+}
+function vbars(host, vals, labels, topIdx){
+  host.replaceChildren();
+  const max = Math.max(1, ...vals);
+  vals.forEach((v, i) => {
+    const b = document.createElement('div'); b.className = 'b' + (v ? '' : ' zero') + (topIdx === i && v ? ' top' : '');
+    const bar = document.createElement('i'); bar.style.height = (v / max * 100) + '%'; b.appendChild(bar);
+    bindTip(b, labels[i]); host.appendChild(b);
+  });
+}
+
+/* ---- 실시간 (병실 이름·활동·목격): 읽기 전용 MQTT 구독 ---- */
+const cfg = window.SINBYEONG_MQTT, base = cfg.prefix.replace(/\/+$/,'') + '/';
 const lobby = new Map(), detail = new Map();
-let client = null, conn = false, urlIdx = 0;
+let client = null, mqttOn = false, urlIdx = 0;
 const cleanStr = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁠-⁯]/g,'').slice(0, n);
-function start(){
-  if (!window.mqtt) { setConn(false, '실시간 라이브러리를 불러오지 못했어요'); return; }
+function startMqtt(){
+  if (!window.mqtt) return;
   const c = window.mqtt.connect(cfg.urls[urlIdx % cfg.urls.length], { clientId: 'sbadmin_' + Math.random().toString(36).slice(2,10), clean:true, keepalive:30, reconnectPeriod:0, connectTimeout:8000 });
   client = c;
-  c.on('connect', () => { conn = true; c.subscribe(base + 'l/+'); c.subscribe(base + 'w/+/+'); setConn(true); });
+  c.on('connect', () => { mqttOn = true; c.subscribe(base + 'l/+'); c.subscribe(base + 'w/+/+'); });
   c.on('message', (topic, buf) => {
     let map, id, maxAge, ward = null;
     if (topic.startsWith(base + 'l/')) { map = lobby; id = topic.slice(base.length + 2); maxAge = 420000; }
@@ -210,158 +316,197 @@ function start(){
     if (map === lobby) { const w = Number(m.ward); if (!(w > 0)) { lobby.delete(id); return; } lobby.set(id, { ward: w, seen: Date.now() }); }
     else { const p = m.presence || {}; detail.set(id, { ward: Number(ward), name: cleanStr(p.name, 6), act: cleanStr(p.act, 10), saw: cleanStr(p.saw, 20), seen: Date.now() }); }
   });
-  const down = () => { if (client !== c) return; client = null; conn = false; setConn(false); try { c.end(true); } catch(e){} urlIdx++; setTimeout(start, Math.min(15000, 1500 * urlIdx)); };
+  const down = () => { if (client !== c) return; client = null; mqttOn = false; try { c.end(true); } catch(e){} urlIdx++; setTimeout(startMqtt, Math.min(15000, 1500 * urlIdx)); };
   c.on('close', down); c.on('error', down);
 }
-function setConn(on, msg){ $('dot').className = 'dot' + (on ? ' on' : ''); $('conn').textContent = msg || (on ? '실시간 연결됨' : '다시 연결하는 중…'); }
-
-/* ---- 집계 ---- */
-function snapshot(){
+let serverWards = {};
+function renderLive(){
   const now = Date.now();
   for (const [id, p] of lobby) if (now - p.seen > 420000) lobby.delete(id);
   for (const [id, p] of detail) if (now - p.seen > 75000) detail.delete(id);
-  const wards = new Map();
-  for (const [id, p] of lobby) { if (!wards.has(p.ward)) wards.set(p.ward, { n:0, names:[] }); wards.get(p.ward).n++; }
-  for (const [id, d] of detail) { const w = wards.get(d.ward); if (w && d.name && w.names.length < HUMAN_MAX) w.names.push(d.name); }
-  return { total: lobby.size, wards };
-}
-
-/* ---- 추이 기록 (1분 간격, 24시간) ---- */
-let series = [];
-try { series = JSON.parse(store.get('sbadmin.series') || '[]').filter(p => Date.now() - p[0] < 864e5); } catch(e) { series = []; }
-function record(total){
-  const minute = Math.floor(Date.now() / 60000) * 60000;
-  const last = series[series.length - 1];
-  if (last && last[0] === minute) last[1] = Math.max(last[1], total); else series.push([minute, total]);
-  series = series.filter(p => Date.now() - p[0] < 864e5);
-  store.set('sbadmin.series', JSON.stringify(series));
-}
-const fmtTime = t => { const d = new Date(t + 9*3600e3); return String(d.getUTCHours()).padStart(2,'0') + ':' + String(d.getUTCMinutes()).padStart(2,'0'); };
-
-/* ---- 그리기 ---- */
-function drawChart(){
-  const host = $('chart'); const W = host.clientWidth || 600, H = 180, L = 34, R = 10, T = 12, B = 24;
-  if (series.length < 2) { host.innerHTML = '<div class="empty">기록이 쌓이는 중이에요. 이 페이지를 열어 두면 1분마다 한 점씩 늘어납니다.</div>'; return; }
-  const t0 = series[0][0], t1 = series[series.length-1][0];
-  const maxV = Math.max(4, ...series.map(p => p[1]));
-  const niceMax = Math.ceil(maxV / 4) * 4;
-  const x = t => L + (W - L - R) * (t1 === t0 ? 0 : (t - t0) / (t1 - t0));
-  const y = v => T + (H - T - B) * (1 - v / niceMax);
-  // 끊긴 구간(페이지를 닫아 둔 시간)은 선을 잇지 않음
-  let d = '', area = '', segStart = null, prev = null;
-  const segs = [];
-  for (const p of series) { if (prev && p[0] - prev[0] > 180000) { segs.push(segStart); segStart = null; } if (!segStart) segStart = []; segStart.push(p); prev = p; }
-  if (segStart) segs.push(segStart);
-  for (const sg of segs) {
-    d += sg.map((p,i) => (i ? 'L' : 'M') + x(p[0]).toFixed(1) + ',' + y(p[1]).toFixed(1)).join('');
-    if (sg.length > 1) area += 'M' + x(sg[0][0]).toFixed(1) + ',' + y(0) + sg.map(p => 'L' + x(p[0]).toFixed(1) + ',' + y(p[1]).toFixed(1)).join('') + 'L' + x(sg[sg.length-1][0]).toFixed(1) + ',' + y(0) + 'Z';
-  }
-  const ticks = [0, niceMax/2, niceMax];
-  const xt = [t0, t0 + (t1 - t0)/2, t1];
-  const lastP = series[series.length-1];
-  host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="동시 접속자 추이, 최근 ${fmtTime(lastP[0])} 기준 ${lastP[1]}명">
-    ${ticks.map(v => `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)" stroke-width="1"/><text x="${L-6}" y="${y(v)+4}" fill="var(--dim)" font-size="11" text-anchor="end" font-family="IBM Plex Mono, monospace">${v}</text>`).join('')}
-    ${xt.map((t,i) => `<text x="${x(t)}" y="${H-6}" fill="var(--dim)" font-size="11" text-anchor="${i===0?'start':i===2?'end':'middle'}" font-family="IBM Plex Mono, monospace">${fmtTime(t)}</text>`).join('')}
-    <path d="${area}" fill="var(--accent-soft)"/>
-    <path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-    <circle cx="${x(lastP[0])}" cy="${y(lastP[1])}" r="4.5" fill="var(--accent)" stroke="var(--panel)" stroke-width="2"/>
-    <line id="hx" x1="0" x2="0" y1="${T}" y2="${H-B}" stroke="var(--mute)" stroke-width="1" stroke-dasharray="3 3" visibility="hidden"/>
-    <rect x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}" fill="transparent" id="hit"/>
-  </svg><div class="tip" id="tip" hidden></div>`;
-  const hit = host.querySelector('#hit'), hx = host.querySelector('#hx'), tip = host.querySelector('#tip');
-  const move = e => {
-    const r = host.getBoundingClientRect(); const px = (e.clientX - r.left) * (W / r.width);
-    const t = t0 + (px - L) / (W - L - R) * (t1 - t0);
-    let best = series[0]; for (const p of series) if (Math.abs(p[0] - t) < Math.abs(best[0] - t)) best = p;
-    hx.setAttribute('x1', x(best[0])); hx.setAttribute('x2', x(best[0])); hx.setAttribute('visibility', 'visible');
-    tip.hidden = false; tip.style.left = (x(best[0]) / W * 100) + '%'; tip.style.top = (y(best[1]) / H * 100) + '%';
-    tip.textContent = fmtTime(best[0]) + ' · ' + best[1] + '명';
-  };
-  hit.addEventListener('pointermove', move); hit.addEventListener('pointerdown', move);
-  hit.addEventListener('pointerleave', () => { hx.setAttribute('visibility', 'hidden'); tip.hidden = true; });
-}
-function hbars(host, rows, cls){
-  const max = Math.max(1, ...rows.map(r => r[1]));
-  host.innerHTML = '';
-  for (const [label, n] of rows) {
-    const row = document.createElement('div'); row.className = 'hb' + (cls ? ' ' + cls : '');
-    const l = document.createElement('span'); l.textContent = label;
-    const tr = document.createElement('span'); tr.className = 'track'; const i = document.createElement('i'); i.style.width = (n / max * 100) + '%'; tr.appendChild(i);
-    const v = document.createElement('span'); v.className = 'n'; v.textContent = n;
-    row.append(l, tr, v); host.appendChild(row);
-  }
-}
-let peak = 0, peakAt = null;
-try { const pk = JSON.parse(store.get('sbadmin.peak') || 'null'); if (pk && Date.now() - pk[1] < 864e5) { peak = pk[0]; peakAt = pk[1]; } } catch(e){}
-function render(){
-  const d = kst(); $('clock').textContent = String(d.getUTCHours()).padStart(2,'0') + ':' + String(d.getUTCMinutes()).padStart(2,'0');
-  const snap = snapshot();
-  if (conn) record(snap.total);
-  if (snap.total > peak) { peak = snap.total; peakAt = Date.now(); store.set('sbadmin.peak', JSON.stringify([peak, peakAt])); }
-  const wards = [...snap.wards.entries()].sort((a,b) => a[0] - b[0]);
-  $('kNow').textContent = conn ? snap.total : '–';
-  $('kWards').textContent = conn ? wards.length : '–';
-  $('kFull').textContent = conn ? wards.filter(w => w[1].n >= HUMAN_MAX).length : '–';
-  $('kWardsH').textContent = wards.length ? '평균 ' + (snap.total / wards.length).toFixed(1) + '명 / 병실' : '1명 이상 있는 병실';
-  $('kPeak').textContent = peak; $('kPeakH').textContent = peakAt ? fmtTime(peakAt) + ' 기록 (최근 24시간)' : '–';
-  // 병실 표
-  const tb = $('wardRows'); tb.innerHTML = '';
-  $('wardEmpty').hidden = wards.length > 0;
-  for (const [w, info] of wards.slice(0, 200)) {
-    const tr = document.createElement('tr');
+  const counts = new Map(), names = new Map();
+  for (const [w, n] of Object.entries(serverWards)) counts.set(Number(w), n);
+  if (!counts.size) for (const p of lobby.values()) counts.set(p.ward, (counts.get(p.ward) || 0) + 1);
+  for (const d of detail.values()) { if (!names.has(d.ward)) names.set(d.ward, []); if (d.name) names.get(d.ward).push(d.name); if (!counts.has(d.ward)) counts.set(d.ward, 1); }
+  const list = [...counts.entries()].filter(e => e[1] > 0).sort((a, b) => a[0] - b[0]).slice(0, 100);
+  const host = $('wards'); host.replaceChildren(); $('wardsEmpty').hidden = list.length > 0;
+  for (const [w, n] of list) {
+    const row = document.createElement('div'); row.className = 'ward' + (n >= HUMAN_MAX ? ' full' : '');
     const a = document.createElement('a'); a.href = './#ward-' + w; a.target = '_blank'; a.rel = 'noopener'; a.textContent = w + '호실';
-    const td1 = document.createElement('td'); td1.appendChild(a);
-    const td2 = document.createElement('td'); td2.innerHTML = `<div class="occ"><span class="bar"><i style="width:${Math.min(100, info.n / HUMAN_MAX * 100)}%"></i></span><span class="mono">${info.n}/${HUMAN_MAX}</span></div>`;
-    const td3 = document.createElement('td'); const pill = document.createElement('span'); pill.className = 'pill' + (info.n >= HUMAN_MAX ? ' full' : ''); pill.textContent = info.n >= HUMAN_MAX ? '꽉 참' : '자리 있음'; td3.appendChild(pill);
-    const td4 = document.createElement('td'); td4.className = 'names'; td4.textContent = info.names.join(', ') || '이름 받는 중…';
-    tr.append(td1, td2, td3, td4); tb.appendChild(tr);
+    const tr = document.createElement('span'); tr.className = 'tr'; const i = document.createElement('i'); i.style.width = Math.min(100, n / HUMAN_MAX * 100) + '%'; tr.appendChild(i);
+    const c = document.createElement('span'); c.className = 'n'; c.textContent = Math.min(n, 99) + '/' + HUMAN_MAX;
+    row.append(a, tr, c);
+    const nm = names.get(w); if (nm && nm.length) { const who = document.createElement('span'); who.className = 'who'; who.textContent = nm.slice(0, HUMAN_MAX).join(', '); row.appendChild(who); }
+    host.appendChild(row);
   }
-  // 활동
-  const per = period();
-  $('periodNote').textContent = '현재 일과: ' + per.name + (per.free ? ' · 자유시간 동안 고른 활동' : ' · 자유시간에만 활동 선택이 의미 있어요');
+  const per = period(); $('periodName').textContent = '현재 일과 ' + per.name;
   const acts = new Map(ACTS.map(a => [a[0], 0]));
-  for (const [, dd] of detail) if (acts.has(dd.act)) acts.set(dd.act, acts.get(dd.act) + 1);
-  hbars($('actBars'), ACTS.map(([k, label]) => [label, acts.get(k)]));
+  for (const d of detail.values()) if (acts.has(d.act)) acts.set(d.act, acts.get(d.act) + 1);
+  rows($('actRows'), ACTS.map(([k, label]) => ({ label, n: acts.get(k) })));
   const saw = new Map(EVENTS.map(e => [e[0], 0]));
-  for (const [, dd] of detail) { const m = /^(\d{4}-\d{2}-\d{2})#(\d)$/.exec(dd.saw); if (m && m[1] === per.nightDate && saw.has(m[2])) saw.set(m[2], saw.get(m[2]) + 1); }
-  hbars($('sawBars'), EVENTS.map(([k, label]) => [label, saw.get(k)]), 'ghost');
-  drawChart();
+  for (const d of detail.values()) { const m = /^(\d{4}-\d{2}-\d{2})#(\d)$/.exec(d.saw); if (m && m[1] === per.nightDate && saw.has(m[2])) saw.set(m[2], saw.get(m[2]) + 1); }
+  rows($('sawRows'), EVENTS.map(([k, label]) => ({ label, n: saw.get(k) })), 'ghost');
 }
+
+/* ---- 통계 서버 ---- */
+let range = Number(store.get('sbadmin.range')) || 30;
+if (![1, 7, 30, 9999].includes(range)) range = 30;
+function setRangeButtons(){ for (const b of $('range').querySelectorAll('button')) b.setAttribute('aria-pressed', String(Number(b.dataset.d) === range)); }
+$('range').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; range = Number(b.dataset.d); store.set('sbadmin.range', range); setRangeButtons(); load(); });
+const rangeLabel = () => range >= 9999 ? '오픈 이후 전체' : range === 1 ? '오늘' : '최근 ' + range + '일';
+let apiKey = null, last = null, loading = false;
+async function api(path, opt){ return fetch(window.SINBYEONG_STATS + path, Object.assign({ cache: 'no-store' }, opt || {})); }
+async function load(){
+  if (loading || !apiKey) return; loading = true;
+  try {
+    let r = await api('/api/stats?days=' + range, { headers: { authorization: 'Bearer ' + apiKey } });
+    if (r.status === 401) {
+      const j = await r.json().catch(() => ({}));
+      if (j.error === 'unregistered') {
+        await api('/api/register', { method: 'POST', body: JSON.stringify({ key: apiKey }) });
+        r = await api('/api/stats?days=' + range, { headers: { authorization: 'Bearer ' + apiKey } });
+      }
+    }
+    if (r.status === 401) { showBanner('통계 서버가 이 계정을 받아들이지 않았어요. 로그아웃 후 다시 로그인해 보세요.'); return; }
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    last = await r.json(); showBanner(''); render(last);
+  } catch (e) {
+    showBanner('통계 서버에 연결하지 못했어요. 잠시 후 자동으로 다시 시도합니다.');
+  } finally { loading = false; }
+}
+function showBanner(t){ $('banner').textContent = t; $('banner').hidden = !t; }
+
+function render(s){
+  const L = rangeLabel();
+  $('stamp').textContent = clock(s.at) + ' 기준 · 10초마다 갱신';
+  serverWards = s.now.wards || {};
+  // 요약
+  $('kNow').textContent = nf(s.now.total);
+  $('kNowH').textContent = '병실 안 ' + nf(s.now.game) + ' · 입장 화면 ' + nf(s.now.gate);
+  const sum = k => s.daily.reduce((a, d) => a + (d[k] || 0), 0);
+  const pv = sum('pv'), uv = sum('uv'), nv = sum('nv'), mob = sum('mob');
+  $('kPvK').textContent = '페이지 방문수 · ' + L; $('kPv').textContent = nf(pv);
+  $('kPvH').textContent = '누적 ' + nf(s.allTime.pv) + ' · 모바일 ' + pct(mob, pv) + '%';
+  $('kUvK').textContent = '방문자 · ' + L; $('kUv').textContent = nf(uv);
+  $('kUvH').textContent = (range === 1 ? '오늘 순 방문자' : '일별 합') + ' · 신규 ' + nf(nv);
+  $('kAll').textContent = nf(s.allTime.visitors);
+  $('kAllH').textContent = s.allTime.since ? dayStr(s.allTime.since) + '부터' : '수집 시작 전';
+  let best = null; for (const d of s.daily) if (d.peak && (!best || d.peak > best.peak)) best = d;
+  $('kPeak').textContent = nf(best ? best.peak : 0);
+  $('kPeakH').textContent = (best && best.peak_at ? whenStr(best.peak_at) : L + ' 기록 없음') + ' · 오픈 이후 전체 ' + nf(s.allTime.peak);
+  // 유입·기기·지역·이벤트
+  const dim = k => s.dims.filter(d => d.k === k);
+  $('refH').textContent = '유입 경로 · ' + L + ' 페이지 방문 기준';
+  rows($('refRows'), dim('ref').slice(0, 20).map(d => ({ label: d.key, n: d.n, text: nf(d.n) + ' · ' + pct(d.n, pv) + '% · 신규 ' + nf(d.nv) })));
+  $('devH').textContent = '기기 · ' + L;
+  rows($('devRows'), dim('dev').map(d => ({ label: d.key, n: d.n, text: nf(d.n) + ' · ' + pct(d.n, pv) + '%' })));
+  $('geoH').textContent = '지역 · ' + L;
+  rows($('geoRows'), dim('geo').slice(0, 12).map(d => ({ label: d.key, n: d.n, text: nf(d.n) + ' · ' + pct(d.n, pv) + '%' })));
+  $('evH').textContent = '사이트 안 활동 · ' + L + ' 누적 횟수';
+  const ev = new Map(dim('ev').map(d => [d.key, d.n]));
+  rows($('evRows'), Object.keys(EV_LABEL).map(k => ({ label: EV_LABEL[k], n: ev.get(k) || 0 })));
+  // 시간대: 기간 안 날짜 수로 평균 (기록 없는 시간은 0명)
+  const today = kstDate(s.at).toISOString().slice(0, 10);
+  const since = s.allTime.since || today;
+  const firstDay = (() => { const f = kstDate(s.at - (Math.min(range, 400) - 1) * 864e5).toISOString().slice(0, 10); return f < since ? since : f; })();
+  const nDays = Math.max(1, Math.round((Date.parse(today) - Date.parse(firstDay)) / 864e5) + 1);
+  const hrs = s.hourly.filter(h => h.h.slice(0, 10) >= firstDay);
+  const hSum = Array(24).fill(0), hMax = Array(24).fill(0);
+  const heat = Array.from({ length: 7 }, () => Array(24).fill(0));
+  for (const h of hrs) {
+    const hh = Number(h.h.slice(11, 13)); hSum[hh] += h.peak; hMax[hh] = Math.max(hMax[hh], h.peak);
+    const dw = (new Date(h.h.slice(0, 10) + 'T00:00:00Z').getUTCDay() + 6) % 7; heat[dw][hh] = Math.max(heat[dw][hh], h.peak);
+  }
+  const hAvg = hSum.map(v => v / nDays);
+  const order = hAvg.map((v, i) => [v, i]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0] || hMax[b[1]] - hMax[a[1]]);
+  $('hourH').textContent = '동접 많은 시간대 · ' + L + ' 시간대별 평균 최고 동시 접속';
+  vbars($('hourBars'), hAvg, hAvg.map((v, i) => i + '시대 · 평균 ' + v.toFixed(1) + '명 · 최고 ' + hMax[i] + '명'), order.length ? order[0][1] : -1);
+  $('hourNote').textContent = order.length ? '가장 붐비는 시간: ' + order.slice(0, 3).map(([v, i]) => i + '시대 (평균 ' + v.toFixed(1) + '명, 최고 ' + hMax[i] + '명)').join(', ') + ' · 막대에 마우스를 올리면 자세히 보여요' : '아직 동시 접속 기록이 없어요.';
+  // 요일 × 시간
+  $('heatH').textContent = '요일 × 시간 · ' + L + ' 최고 동시 접속';
+  const hm = Math.max(1, ...heat.flat()); const hostH = $('heat'); hostH.replaceChildren();
+  hostH.appendChild(document.createElement('span'));
+  for (let h = 0; h < 24; h++) { const t = document.createElement('span'); t.className = 'hl'; t.textContent = h % 3 === 0 ? h : ''; hostH.appendChild(t); }
+  for (let d = 0; d < 7; d++) {
+    const dl = document.createElement('span'); dl.className = 'dl'; dl.textContent = DOW[d]; hostH.appendChild(dl);
+    for (let h = 0; h < 24; h++) {
+      const v = heat[d][h], c = document.createElement('span'); c.className = 'c';
+      if (v) c.style.background = 'rgba(53,208,127,' + (0.18 + 0.82 * v / hm).toFixed(3) + ')';
+      bindTip(c, DOW[d] + '요일 ' + h + '시대 · 최고 ' + v + '명'); hostH.appendChild(c);
+    }
+  }
+  $('heatLegend').innerHTML = '';
+  const lg = $('heatLegend'); lg.append('0명');
+  for (const a of [0, .25, .5, .75, 1]) { const i = document.createElement('i'); i.style.background = a ? 'rgba(53,208,127,' + (0.18 + 0.82 * a).toFixed(3) + ')' : 'var(--cell)'; lg.appendChild(i); }
+  lg.append(hm + '명');
+  // 최근 48시간
+  const map48 = new Map(s.last48.map(h => [h.h, h.peak]));
+  const v48 = [], l48 = [];
+  const startH = Math.floor(s.at / 3600e3) * 3600e3 - 47 * 3600e3;
+  for (let i = 0; i < 48; i++) {
+    const t = startH + i * 3600e3, d = kstDate(t), key = d.toISOString().slice(0, 10) + 'T' + pad(d.getUTCHours());
+    v48.push(map48.get(key) || 0); l48.push((d.getUTCMonth()+1) + '/' + d.getUTCDate() + ' ' + d.getUTCHours() + '시 · 최고 ' + (map48.get(key) || 0) + '명');
+  }
+  vbars($('h48Bars'), v48, l48, -1);
+  const d0 = kstDate(startH), h0 = d0.getUTCHours();
+  $('h48From').textContent = (d0.getUTCMonth()+1) + '. ' + d0.getUTCDate() + '. ' + (h0 < 12 ? '오전 ' : '오후 ') + pad(h0 % 12 || 12) + '시';
+  $('h48To').textContent = '지금 (최고 ' + v48[47] + '명)';
+  // 일별 표
+  $('dayH').textContent = '일별 (' + L + ', 한국 시간)';
+  const refBy = new Map(); for (const r of s.refDaily) { if (!refBy.has(r.day)) refBy.set(r.day, []); refBy.get(r.day).push(r); }
+  const tb = $('dayRows'); tb.replaceChildren(); $('dayEmpty').hidden = s.daily.length > 0;
+  for (const d of s.daily.slice().reverse()) {
+    const tr = document.createElement('tr');
+    const top = (refBy.get(d.day) || []).slice(0, 2).map(r => r.key + ' ' + nf(r.n)).join(', ');
+    for (const [v, cls] of [[d.day, ''], [nf(d.pv), ''], [nf(d.uv), ''], [nf(d.nv), ''], [nf(d.peak), ''], [top || '–', 'txt']]) { const td = document.createElement('td'); if (cls) td.className = cls; td.textContent = v; tr.appendChild(td); }
+    tb.appendChild(tr);
+  }
+  renderLive();
+}
+
 /* ---- 로그인 ----
- * 정적 페이지라 서버 인증이 아니라 브라우저 안에서 확인합니다. 아이디·비밀번호 원문은 페이지에 없고,
- * PBKDF2(SHA-256, 200,000회)로 만든 값만 비교합니다. 일반 방문자 접근을 막는 용도예요. */
+ * 화면 잠금은 브라우저 안에서 PBKDF2 값으로 확인하고, 통계 서버에는 같은 비밀번호에서 따로 만든 키를 보냅니다.
+ * 아이디·비밀번호 원문은 페이지와 서버 어디에도 저장되지 않아요. */
 const AUTH = { salt: 'sinbyeong-admin-v1', iter: 200000, hash: '07a17d3576ee827100b41d3629b4e69e95d31e0329ea59fb4ba73002d820fa4e' };
-async function derive(id, pw){
+async function derive(id, pw, salt, iter){
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey('raw', enc.encode(id + ':' + pw), 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits({ name:'PBKDF2', hash:'SHA-256', salt: enc.encode(AUTH.salt), iterations: AUTH.iter }, key, 256);
+  const bits = await crypto.subtle.deriveBits({ name:'PBKDF2', hash:'SHA-256', salt: enc.encode(salt), iterations: iter }, key, 256);
   return [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, '0')).join('');
-}
-let booted = false;
-function boot(){
-  $('login').hidden = true; $('app').hidden = false;
-  if (booted) return; booted = true;
-  start(); render(); setInterval(render, 10000);
-  window.addEventListener('resize', drawChart);
-  // 보고서는 로그인한 뒤에만 불러옴
-  if (window.SINBYEONG_GA_ID) $('gaReport').src = 'https://datastudio.google.com/embed/reporting/34d77b81-095d-49bb-8255-901c0894bdc1/page/kIV1C';
 }
 let ss = null; try { ss = window.sessionStorage; } catch(e) {}
 const sget = k => { try { return ss && ss.getItem(k); } catch(e) { return null; } };
 const sset = (k, v) => { try { ss && (v == null ? ss.removeItem(k) : ss.setItem(k, v)); } catch(e) {} };
-if (sget('sbadmin.auth') === AUTH.hash.slice(0, 16)) boot();
+let booted = false;
+function boot(){
+  $('login').hidden = true; $('app').hidden = false;
+  if (booted) return; booted = true;
+  setRangeButtons(); startMqtt(); load(); renderLive();
+  setInterval(load, 10000); setInterval(renderLive, 5000);
+  $('gaBox').addEventListener('toggle', () => { if ($('gaBox').open && !$('gaReport').src) $('gaReport').src = 'https://datastudio.google.com/embed/reporting/34d77b81-095d-49bb-8255-901c0894bdc1/page/kIV1C'; });
+}
+apiKey = sget('sbadmin.key');
+if (sget('sbadmin.auth') === AUTH.hash.slice(0, 16) && apiKey && /^[0-9a-f]{64}$/.test(apiKey)) boot();
 else setTimeout(() => $('lid').focus(), 50);
 let tries = 0;
 $('lform').addEventListener('submit', async e => {
   e.preventDefault();
   if (!window.crypto || !crypto.subtle) { $('lerr').textContent = '이 브라우저에서는 로그인할 수 없어요. https 주소로 접속해 주세요.'; return; }
   $('lbtn').disabled = true; $('lerr').textContent = '';
-  const h = await derive($('lid').value.trim(), $('lpw').value);
-  $('lbtn').disabled = false;
-  if (h === AUTH.hash) { sset('sbadmin.auth', AUTH.hash.slice(0, 16)); $('lpw').value = ''; boot(); }
-  else { tries++; $('lpw').value = ''; $('lerr').textContent = '아이디 또는 비밀번호가 맞지 않아요.' + (tries >= 3 ? ' 잠시 후 다시 시도해 주세요.' : ''); if (tries >= 3) { $('lbtn').disabled = true; setTimeout(() => { $('lbtn').disabled = false; }, 5000 * tries); } $('lpw').focus(); }
+  const id = $('lid').value.trim(), pw = $('lpw').value;
+  const h = await derive(id, pw, AUTH.salt, AUTH.iter);
+  if (h === AUTH.hash) {
+    apiKey = await derive(id, pw, 'sinbyeong-stats-v1', 100000);
+    sset('sbadmin.auth', AUTH.hash.slice(0, 16)); sset('sbadmin.key', apiKey);
+    $('lpw').value = ''; $('lbtn').disabled = false; boot();
+  } else {
+    $('lbtn').disabled = false; tries++; $('lpw').value = '';
+    $('lerr').textContent = '아이디 또는 비밀번호가 맞지 않아요.' + (tries >= 3 ? ' 잠시 후 다시 시도해 주세요.' : '');
+    if (tries >= 3) { $('lbtn').disabled = true; setTimeout(() => { $('lbtn').disabled = false; }, 5000 * tries); }
+    $('lpw').focus();
+  }
 });
-$('logout').addEventListener('click', () => { sset('sbadmin.auth', null); location.reload(); });
+$('logout').addEventListener('click', () => { sset('sbadmin.auth', null); sset('sbadmin.key', null); location.reload(); });
 })();
 </script>
 </body>

@@ -271,6 +271,41 @@ window.SINBYEONG_GA_ID = 'G-6W8JW4F694';
   window.dataLayer = window.dataLayer || []; window.gtag = function(){ dataLayer.push(arguments); };
   gtag('js', new Date()); gtag('config', id);
   var s = document.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id); document.head.appendChild(s); })();
+// 자체 방문 통계 (관리자 페이지용): 페이지 방문·유입 경로·기기·동시 접속. 개인 정보 없이 무작위 방문자 ID만 씁니다.
+window.SINBYEONG_STATS = 'https://newrecruit-stats.cine-0bf.workers.dev';
+(function(){
+  var U = window.SINBYEONG_STATS;
+  window.sbStat = function(){}; window.sbHb = function(){};
+  if (!U || !/(^|\.)newrecruit\.kr$|^cine-lang\.github\.io$/.test(location.hostname) || !window.crypto || !crypto.getRandomValues) return;
+  function rid(){ var a = new Uint8Array(16); crypto.getRandomValues(a); return Array.prototype.map.call(a, function(b){ return (b % 36).toString(36); }).join(''); }
+  var vid = null; try { vid = localStorage.getItem('sb.vid'); if (!vid || !/^[a-z0-9]{8,40}$/.test(vid)) { vid = rid(); localStorage.setItem('sb.vid', vid); } } catch(e) { vid = rid(); }
+  var sid = rid();
+  function send(o){ var b = JSON.stringify(o); try { if (navigator.sendBeacon && navigator.sendBeacon(U + '/c', b)) return; } catch(e){} try { fetch(U + '/c', { method:'POST', body:b, keepalive:true }).catch(function(){}); } catch(e){} }
+  function ref(){
+    var q = null; try { q = new URLSearchParams(location.search).get('utm_source'); } catch(e){}
+    if (q) return '캠페인: ' + q.slice(0, 24);
+    var ua = navigator.userAgent || '';
+    if (/KAKAOTALK/i.test(ua)) return '카카오톡';
+    if (/Instagram/i.test(ua)) return '인스타그램';
+    if (/FBAN|FBAV|FB_IAB/i.test(ua)) return '페이스북';
+    if (/NAVER\(inapp|NAVER\//i.test(ua)) return '네이버 앱';
+    if (/\bLine\//i.test(ua)) return '라인';
+    if (/everytimeApp/i.test(ua)) return '에브리타임';
+    var h = ''; try { h = new URL(document.referrer).hostname.toLowerCase().replace(/^(www|m|mobile)\./, ''); } catch(e){}
+    if (!h || h === location.hostname.replace(/^www\./, '')) return '직접 입력·북마크';
+    var map = [[/(^|\.)(t\.co|twitter\.com|x\.com)$/, 'X(트위터)'], [/(^|\.)instagram\.com$/, '인스타그램'], [/(^|\.)threads\.(net|com)$/, '스레드'], [/(^|\.)naver\.com$/, '네이버'], [/(^|\.)(daum\.net|kakao\.com)$/, '다음·카카오'], [/(^|\.)google\./, '구글'], [/(^|\.)facebook\.com$/, '페이스북'], [/(^|\.)bing\.com$/, 'Bing'], [/(^|\.)youtube\.com$/, '유튜브'], [/(^|\.)theqoo\.net$/, '더쿠'], [/(^|\.)dcinside\.com$/, '디시인사이드'], [/(^|\.)line\.me$/, '라인']];
+    for (var i = 0; i < map.length; i++) if (map[i][0].test(h)) return map[i][1];
+    return h.slice(0, 40);
+  }
+  send({ t:'pv', v:vid, r:ref() });
+  function live(){ try { return window.__sbLive ? window.__sbLive() : {}; } catch(e) { return {}; } }
+  function hb(){ if (document.visibilityState === 'hidden') return; var s = live(); send({ t:'hb', s:sid, g: s.g ? 1 : 0, w: s.w || 0 }); }
+  setTimeout(hb, 1500); setInterval(hb, 60000);
+  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible') hb(); else send({ t:'bye', s:sid }); });
+  window.addEventListener('pagehide', function(){ send({ t:'bye', s:sid }); });
+  window.sbStat = function(e){ send({ t:'ev', e:e }); };
+  window.sbHb = hb;
+})();
 </script>
 </head>
 <body>
@@ -498,7 +533,10 @@ const CLUE_KEY = 'gh2.clues';
 let clues = {};
 try { clues = JSON.parse(store.get(CLUE_KEY) || '{}') || {}; } catch(e) { clues = {}; }
 // 통계 이벤트: GA 측정 ID가 있을 때만 전송 (관리자 페이지·GA 대시보드에서 확인)
-function track(name, params){ try { if (window.gtag && window.SINBYEONG_GA_ID) window.gtag('event', name, params || {}); } catch(e){} }
+function track(name, params){
+  try { if (window.gtag && window.SINBYEONG_GA_ID) window.gtag('event', name, params || {}); } catch(e){}
+  try { if (name !== 'bgm_toggle') window.sbStat(name); if (/^(admit|ward_move|ward_new)$/.test(name)) setTimeout(window.sbHb, 400); } catch(e){}
+}
 function addClue(id, text, key){
   if (clues[id]) return false;
   clues[id] = { t:text, at: Date.now(), key }; store.set(CLUE_KEY, JSON.stringify(clues));
@@ -526,6 +564,7 @@ const S = {
   preview:null, done:{}, bubbles:{}, seen:{}, act:'bed', steps:0, lastFoot:null, wobble:false,
   thermo:{ t0:0, val:null }, roundsAns:null, chartOpen:false, ate:{}
 };
+window.__sbLive = () => ({ g: !!S.entered, w: S.entered ? S.ward : 0 });
 const pres = { v:2, ward:null, bed:null, name:S.name, emote:null, emoteAt:0, act:'bed', steps:0, saw:null, done:null };
 function push(patch){
   Object.assign(pres, patch);
